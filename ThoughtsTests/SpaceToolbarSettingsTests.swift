@@ -56,6 +56,7 @@ struct SpaceToolbarSettingsTests {
     }
 }
 
+@MainActor
 struct BackgroundChoiceTests {
     @Test func idsResolve() {
         #expect(BackgroundChoice.resolve("builtin.material") == .material)

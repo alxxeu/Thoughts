@@ -56,27 +56,35 @@ final class SyncStateStore {
         record.encodeSystemFields(with: coder)
         coder.finishEncoding()
         systemFields[record.recordID.recordName] = coder.encodedData
-        persistSystemFields()
+        hasUnsavedSystemFields = true
     }
 
     func forget(_ recordID: CKRecord.ID) {
         guard systemFields.removeValue(forKey: recordID.recordName) != nil else { return }
-        persistSystemFields()
+        hasUnsavedSystemFields = true
+    }
+
+    /// Один раз после события движка, а не на каждую запись: файл
+    /// переписывается целиком, и запись на каждую из N записей — это
+    /// N² байт (2000 карточек ≈ 5 ГБ и 18 с на главном потоке).
+    func saveSystemFieldsIfNeeded() {
+        guard hasUnsavedSystemFields,
+              let data = try? PropertyListEncoder().encode(systemFields) else { return }
+        hasUnsavedSystemFields = false
+        write(data, to: recordsURL)
     }
 
     /// Полный сброс — выключение синка, смена/выход из аккаунта, удаление
     /// данных в iCloud.
     func reset() {
         systemFields = [:]
+        hasUnsavedSystemFields = false
         try? FileManager.default.removeItem(at: folder)
     }
 
     // MARK: - Private
 
-    private func persistSystemFields() {
-        guard let data = try? PropertyListEncoder().encode(systemFields) else { return }
-        write(data, to: recordsURL)
-    }
+    private var hasUnsavedSystemFields = false
 
     private func write(_ data: Data, to url: URL) {
         do {

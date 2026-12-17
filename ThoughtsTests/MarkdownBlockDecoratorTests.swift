@@ -50,7 +50,7 @@ struct MarkdownBlockDecoratorTests {
     }
 }
 
-extension MarkdownBlockDecorator.Hit: Equatable {
+extension MarkdownBlockDecorator.Hit: @retroactive Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {
         switch (lhs, rhs) {
         case let (.copyCode(a, t1), .copyCode(b, t2)): return a == b && t1 == t2

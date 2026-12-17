@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct ConverterServiceTests {
-    private static let calculator = """
+    nonisolated private static let calculator = """
     thoughts.converter("calc", {
       convert(line) {
         if (!/^[\\d\\s.+\\-*/()]+$/.test(line) || !/\\d\\s*[+\\-*/]/.test(line)) return null

@@ -238,10 +238,11 @@ struct CardView: View {
             }
             .popover(isPresented: $isShowingTagPopover, arrowEdge: .bottom) {
                 TagPopoverView(selectedColor: $card.tagColor, privacyMode: $card.privacyMode,
-                               captionOnTrailing: card.position.x + card.size.width / 2 < viewModel.lastCanvasSize.width / 2) {
-                    isShowingTagPopover = false
-                    viewModel.saveImmediately()
-                }
+                               onSelect: {
+                                   isShowingTagPopover = false
+                                   viewModel.saveImmediately()
+                               },
+                               captionOnTrailing: card.position.x + card.size.width / 2 < viewModel.lastCanvasSize.width / 2)
             }
             .padding(7)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)

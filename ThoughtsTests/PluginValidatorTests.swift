@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct PluginValidatorTests {
-    private static let goodManifest = """
+    nonisolated private static let goodManifest = """
     {
       "id": "com.example.midnight",
       "name": "Midnight",

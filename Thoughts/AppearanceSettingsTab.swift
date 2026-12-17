@@ -83,7 +83,7 @@ struct AppearanceSettingsTab: View {
                         ForEach(TextColorOption.builtIn + TextColorOption.plugins) { option in
                             colorSwatch(option)
                         }
-                        ForEach(settings.recentTextColorIDs.map(TextColorOption.resolve)) { option in
+                        ForEach(settings.recentTextColorIDs.map { TextColorOption.resolve($0) }) { option in
                             colorSwatch(option)
                         }
                         ColorPicker("Custom Color", selection: customColorBinding, supportsOpacity: false)
@@ -152,7 +152,7 @@ struct AppearanceSettingsTab: View {
                         }
                         .buttonStyle(.plain)
                         .help("Material \u{2014} blurs what is behind the window")
-                        ForEach(FullScreenBackgroundOption.builtIn + settings.recentBackgroundIDs.map(FullScreenBackgroundOption.resolve)) { option in
+                        ForEach(FullScreenBackgroundOption.builtIn + settings.recentBackgroundIDs.map { FullScreenBackgroundOption.resolve($0) }) { option in
                             swatch(option.color, title: option.title, isSelected: settings.backgroundID == option.id) {
                                 settings.backgroundID = option.id
                             }
