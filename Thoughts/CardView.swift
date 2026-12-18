@@ -77,6 +77,11 @@ struct CardView: View {
     private var showsHoverControls: Bool {
         isHovering || isTextFocused
     }
+    /// Пока открыт поповер тега, кнопка остаётся «под курсором»: указатель уходит
+    /// с карточки на поповер, и без этого точка сжималась и пропадала.
+    private var isTagButtonActive: Bool {
+        isHoveringTagButton || isShowingTagPopover
+    }
     private var isAIHighlighted: Bool {
         viewModel.aiHighlightedCardIDs.contains(card.id)
     }
@@ -214,7 +219,7 @@ struct CardView: View {
                     Circle()
                         .fill(card.tagColor?.color ?? Color.white.opacity(0.25))
                         .frame(width: 10, height: 10)
-                        .scaleEffect(isHoveringTagButton && !isPrivacyLocked ? 1.6 : 1.0)
+                        .scaleEffect(isTagButtonActive && !isPrivacyLocked ? 1.6 : 1.0)
                 }
                 .contentShape(Rectangle())
             }
@@ -246,8 +251,8 @@ struct CardView: View {
             }
             .padding(7)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .opacity(isFocusHidden ? 0 : (card.tagColor != nil ? 1 : (showsHoverControls && !isPrivacyLocked ? 1 : 0)))
-            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isHoveringTagButton)
+            .opacity(isFocusHidden ? 0 : (card.tagColor != nil || isShowingTagPopover ? 1 : (showsHoverControls && !isPrivacyLocked ? 1 : 0)))
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isTagButtonActive)
             .animation(.easeInOut(duration: 0.15), value: showsHoverControls)
             .animation(.easeInOut(duration: 0.15), value: card.tagColor)
             // Мгновенно, без доигрывания: иначе точка тянется к новому углу

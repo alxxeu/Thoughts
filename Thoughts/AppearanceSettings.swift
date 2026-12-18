@@ -91,8 +91,8 @@ final class AppearanceSettings {
     private(set) var backgroundImageRevision = 0
 
     /// Диалог выбора картинки; выбрали — она становится фоном.
-    func chooseBackgroundImage(startingIn directory: URL? = nil, message: String) {
-        guard BackgroundImagePicker.pick(startingIn: directory, message: message) else { return }
+    func chooseBackgroundImage(message: String) {
+        guard BackgroundImagePicker.pick(message: message) else { return }
         backgroundImageRevision += 1
         backgroundID = BackgroundChoice.imageID
     }

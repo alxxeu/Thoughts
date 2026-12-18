@@ -9,6 +9,8 @@ struct AppearanceSettingsTab: View {
     /// Список установленных семейств — один раз на открытие таба, а не на
     /// каждый body (NSFontManager отдаёт несколько сотен строк).
     @State private var installedFamilies: [String] = []
+    /// Фон, к которому вернёт выключение Translucent: то, что было выбрано до включения.
+    @State private var backgroundBeforeBlur = FullScreenBackgroundOption.defaultID
 
     var body: some View {
         Form {
@@ -109,17 +111,33 @@ struct AppearanceSettingsTab: View {
                     }
                 }
 
-                LabeledContent("Intensity") {
-                    Slider(
-                        value: Binding(
-                            get: { settings.patternOpacity },
-                            set: { settings.patternOpacity = $0 }
-                        ),
-                        in: AppearanceSettings.patternOpacityRange
-                    )
-                    .frame(maxWidth: 200)
+                if settings.canvasPattern.kind != .none {
+                    LabeledContent("Intensity") {
+                        Slider(
+                            value: Binding(
+                                get: { settings.patternOpacity },
+                                set: { settings.patternOpacity = $0 }
+                            ),
+                            in: AppearanceSettings.patternOpacityRange
+                        )
+                        .frame(maxWidth: 200)
+                    }
                 }
-                .disabled(settings.canvasPattern.kind == .none)
+
+                Toggle(isOn: Binding(
+                    get: { settings.background == .material },
+                    set: { isOn in
+                        if isOn {
+                            backgroundBeforeBlur = settings.backgroundID
+                            settings.backgroundID = BackgroundChoice.materialID
+                        } else {
+                            settings.backgroundID = backgroundBeforeBlur
+                        }
+                    }
+                )) {
+                    Text("Translucent mode")
+                    Text("Show a softened view of what\u{2019}s behind the window")
+                }
 
                 LabeledContent("Background") {
                     HStack(spacing: 8) {
@@ -140,18 +158,7 @@ struct AppearanceSettingsTab: View {
                             Button("Choose Image\u{2026}") {
                                 settings.chooseBackgroundImage(message: "Choose an image for the background")
                             }
-                            // Панель откроется в папке, где лежат нынешние обои, — без права записи экрана.
-                            Button("Use Current Wallpaper\u{2026}") {
-                                settings.chooseBackgroundImage(startingIn: BackgroundImagePicker.currentWallpaperFolder,
-                                                               message: "Choose your current wallpaper")
-                            }
                         }
-                        // Material — размытие того, что под окном.
-                        Button { settings.backgroundID = BackgroundChoice.materialID } label: {
-                            materialSwatch
-                        }
-                        .buttonStyle(.plain)
-                        .help("Material \u{2014} blurs what is behind the window")
                         ForEach(FullScreenBackgroundOption.builtIn + settings.recentBackgroundIDs.map { FullScreenBackgroundOption.resolve($0) }) { option in
                             swatch(option.color, title: option.title, isSelected: settings.backgroundID == option.id) {
                                 settings.backgroundID = option.id
@@ -165,7 +172,7 @@ struct AppearanceSettingsTab: View {
             } header: {
                 Text("Background")
             } footer: {
-                Text("Material blurs what is behind the window. Material, a color or your own image works the same in a window, in full screen and on the desktop. Right-click the image button to choose another picture or use your current wallpaper.")
+                Text("Right-click the image button to choose another picture.")
             }
         }
         .formStyle(.grouped)
@@ -238,16 +245,6 @@ struct AppearanceSettingsTab: View {
         .help(title)
     }
 
-    private var materialSwatch: some View {
-        MaterialSwatchArt()
-            .frame(width: 16, height: 16)
-            .clipShape(Circle())
-            .overlay(Circle().stroke(Color.primary.opacity(0.25), lineWidth: 0.5))
-            .padding(3)
-            .overlay(Circle().stroke(Color.accentColor, lineWidth: 2)
-                .opacity(settings.backgroundID == BackgroundChoice.materialID ? 1 : 0))
-    }
-
     /// Свои обои: миниатюра картинки, пока её нет — значок фото.
     private var imageSwatch: some View {
         Group {
@@ -299,19 +296,4 @@ private struct PreviewBackdrop: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
-}
-
-/// Картинка значка Material: горизонтальная радуга, правая половина закрыта настоящим
-/// материалом — он размывает полосы под собой, как размывает обои под окном.
-struct MaterialSwatchArt: View {
-    private static let stripes: [Color] = [.red, .orange, .yellow, .green, .blue, .purple]
-
-    var body: some View {
-        ZStack(alignment: .trailing) {
-            VStack(spacing: 0) {
-                ForEach(Self.stripes.indices, id: \.self) { Self.stripes[$0] }
-            }
-            Rectangle().fill(.ultraThinMaterial).frame(width: 8)
-        }
-    }
 }
