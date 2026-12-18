@@ -18,7 +18,28 @@ struct ReleaseNote: Identifiable {
 }
 
 enum ReleaseNotes {
+    static let surveyURL = "https://forms.gle/pqE6YdoqaB8SZjZKA"
+
     static let all: [ReleaseNote] = [
+        ReleaseNote(version: "1.6", sections: [
+            // Опрос — цитатой в самом верху, на двух языках: остальная заметка на английском.
+            .init(title: "Note", items: [
+                "**Help us make Thoughts better for you.** We\u{2019}d love to hear how Thoughts works for you and what we should improve next. It\u{2019}s four short questions, in English or Russian. [Take the survey](\(surveyURL))",
+                "**Помогите нам сделать Thoughts удобнее для вас.** Расскажите, как вам работается в Thoughts и что нам стоит улучшить дальше. Всего четыре коротких вопроса, на русском или английском. [Пройти опрос](\(surveyURL))"
+            ]),
+            .init(title: "New", items: [
+                "**Cards on every desktop** \u{2014} in On your desktop mode your cards stay on the wallpaper when you switch to another desktop."
+            ]),
+            .init(title: "Improved", items: [
+                "The Settings sidebar no longer collapses, and its items are larger.",
+                "The pattern Intensity slider shows only when a pattern is on.",
+                "The first iCloud sync of a large board is much faster and no longer freezes the app.",
+                "Changing the Space Lock passcode is safer: if saving fails, the old passcode stays."
+            ]),
+            .init(title: "Fixed", items: [
+                "Minor improvements and bug fixes."
+            ])
+        ]),
         ReleaseNote(version: "1.5", sections: [
             .init(title: "New", items: [
                 "**Archive** \u{2014} a deleted card (hold the \u{00D7}, or Clear Space) waits in Settings \u{2192} Archive for 30 days. Restore it to its Space or delete it for good.",
@@ -172,8 +193,11 @@ struct ReleaseNotesView: View {
                                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                                             Text("\u{2022}")
                                                 .foregroundStyle(.secondary)
-                                            // Пункты — в Markdown карточек (для What’s new), здесь без разметки.
-                                            Text(MarkdownStyler.plainText(item))
+                                            // Пункты — в Markdown карточек (для What’s new), здесь без разметки;
+                                            // ссылки (опрос) — кликабельные.
+                                            Text(item.contains("](")
+                                                 ? (try? AttributedString(markdown: item)) ?? AttributedString(MarkdownStyler.plainText(item))
+                                                 : AttributedString(MarkdownStyler.plainText(item)))
                                                 .fixedSize(horizontal: false, vertical: true)
                                         }
                                         .font(.system(size: 13))
@@ -245,8 +269,9 @@ enum WhatsNew {
     /// Размер карточки What’s new: доска — по 4 клетки на колонку, высота по
     /// самой длинной колонке; текст — как раньше.
     static func cardSize(for note: ReleaseNote) -> CGSize {
-        guard let board = note.board else { return CGSize(width: 360, height: 440) }
         let step = BoardViewModel.cardSizeStep, gap = BoardViewModel.cardGap
+        // Текст — карточкой 11 × 8 клеток.
+        guard let board = note.board else { return CGSize(width: 11 * step - gap, height: 8 * step - gap) }
         let columns = min(24, max(2, board.count * 4))
         let rows = min(14, max(6, (board.map(\.items.count).max() ?? 0) + 2))
         return CGSize(width: CGFloat(columns) * step - gap, height: CGFloat(rows) * step - gap)
@@ -257,10 +282,18 @@ enum WhatsNew {
     static func markdown(for note: ReleaseNote) -> String {
         let sections = note.sections.map { section in
             // Цитата сама говорит, что это заметка, — без заголовка.
+            // Пустая строка цитаты между пунктами: абзацы (например, опрос на двух языках) не слипаются.
             section.title == "Note"
-                ? section.items.map { "> \($0)" }.joined(separator: "\n")
+                ? section.items.map { "> \($0)" }.joined(separator: "\n>\n")
                 : (["## \(section.title)"] + section.items.map { "- \($0)" }).joined(separator: "\n")
         }
-        return "# What\u{2019}s new in \(note.version)\n\n" + sections.joined(separator: "\n\n--\n\n")
+        // Разделитель — между разделами, но не после цитаты: она и так отделена своей плашкой.
+        var text = "# What\u{2019}s new in \(note.version)"
+        for (index, section) in sections.enumerated() {
+            let afterQuote = index > 0 && note.sections[index - 1].title == "Note"
+            text += index == 0 || afterQuote ? "\n\n" : "\n\n--\n\n"
+            text += section
+        }
+        return text
     }
 }

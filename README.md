@@ -38,13 +38,14 @@ https://github.com/user-attachments/assets/3dead5b6-c2e1-49d7-8cc9-fe3771b8cc8c
 
 Install one or the other, not both.
 
-## What's new in 1.4
+## What's new in 1.6
 
-Cards are now written in Markdown — with task lists, quotes and code
-blocks — and AI answers arrive formatted. Tag cards with ⌃1–7, switch
-Spaces from any app with ⌃⌥1–9, see what's new right after an update, and
-check for updates in Settings → About. See the
-[release notes](https://github.com/alxxeu/Thoughts/releases/tag/v1.4).
+Help us make Thoughts better for you: [take a short survey](https://forms.gle/pqE6YdoqaB8SZjZKA),
+four questions in English or Russian.
+
+Your cards now stay on the wallpaper of every desktop, and the first iCloud
+sync of a large board is much faster. See the
+[release notes](https://github.com/alxxeu/Thoughts/releases/tag/v1.6).
 
 ## Plugins
 

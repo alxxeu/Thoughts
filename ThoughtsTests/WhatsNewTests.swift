@@ -30,7 +30,7 @@ struct WhatsNewTests {
             .init(title: "New", items: ["**A**", "B"]),
             .init(title: "Note", items: ["C", "D"])
         ])
-        #expect(WhatsNew.markdown(for: note) == "# What\u{2019}s new in 2.0\n\n## New\n- **A**\n- B\n\n--\n\n> C\n> D")
+        #expect(WhatsNew.markdown(for: note) == "# What\u{2019}s new in 2.0\n\n## New\n- **A**\n- B\n\n--\n\n> C\n>\n> D")
     }
 
     @Test func noteWithBoardBecomesKanban() throws {
@@ -45,9 +45,14 @@ struct WhatsNewTests {
         #expect(board.columns.map { $0.items.count } == [2, 1])
     }
 
-    @Test func currentReleaseHasAWhatsNewBoard() {
+    @Test func currentReleaseCardHasTheSurveyLink() throws {
         let note = ReleaseNotes.all.first
-        #expect(note?.version == "1.5")
-        #expect(note?.board?.map(\.title) == ["New", "Improved", "Fixed"])
+        #expect(note?.version == "1.6")
+        #expect(note?.board == nil)
+        #expect(note?.sections.map(\.title) == ["Note", "New", "Improved", "Fixed"])
+        // Опрос — ссылкой Markdown на двух языках, в карточке она кликабельна.
+        let card = WhatsNew.markdown(for: try #require(note))
+        #expect(card.contains("[Take the survey](\(ReleaseNotes.surveyURL))"))
+        #expect(card.contains("[Пройти опрос](\(ReleaseNotes.surveyURL))\n\n## New"), "без разделителя после цитаты")
     }
 }
