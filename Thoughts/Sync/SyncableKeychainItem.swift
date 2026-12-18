@@ -102,15 +102,19 @@ struct SyncableKeychainItem {
     @discardableResult
     private func write(_ value: String, synchronizable: Bool) -> Bool {
         let query = baseQuery(synchronizable: synchronizable)
-        SecItemDelete(query as CFDictionary)
-
-        var item = query
-        item[kSecValueData as String] = Data(value.utf8)
-        // Synchronizable-элементы не могут быть ThisDeviceOnly по определению.
-        item[kSecAttrAccessible as String] = synchronizable
-            ? kSecAttrAccessibleAfterFirstUnlock
-            : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(item as CFDictionary, nil)
+        let attributes: [String: Any] = [
+            kSecValueData as String: Data(value.utf8),
+            // Synchronizable-элементы не могут быть ThisDeviceOnly по определению.
+            kSecAttrAccessible as String: synchronizable
+                ? kSecAttrAccessibleAfterFirstUnlock
+                : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        ]
+        // Обновление на месте, а не «удалить и добавить»: при неудачной
+        // записи старое значение (например, прежний passcode) остаётся.
+        var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(query.merging(attributes) { $1 } as CFDictionary, nil)
+        }
         if synchronizable && status != errSecSuccess {
             print("iCloud Keychain write failed for \(service)/\(account): \(status)")
         }

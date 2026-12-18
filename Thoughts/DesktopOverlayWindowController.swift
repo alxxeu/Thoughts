@@ -94,7 +94,8 @@ final class DesktopOverlayWindowController {
             )
             // .stationary — «Показать рабочий стол» (hot corner, жест, F11) и
             // Mission Control не уводят окно с экрана: оно часть стола, как у Plash.
-            window.collectionBehavior = [.ignoresCycle, .stationary]
+            // .canJoinAllSpaces — фон на всех рабочих столах, а не только на том, где включили.
+            window.collectionBehavior = [.ignoresCycle, .stationary, .canJoinAllSpaces]
             // В обычном режиме "прозрачность" фона держится целиком на
             // VisualEffectBlur (живой блюр того, что позади окна) — само
             // NSWindow остаётся непрозрачным по умолчанию. В Desktop mode

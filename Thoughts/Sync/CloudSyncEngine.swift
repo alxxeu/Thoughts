@@ -346,6 +346,7 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
         default:
             break
         }
+        stateStore.saveSystemFieldsIfNeeded()
     }
 
     private func makeBatch(
@@ -429,21 +430,14 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
             }
         }
 
-        let pending = syncEngine.state.pendingRecordZoneChanges
-        var deletedCards = Set<UUID>()
         for deletion in changes.deletions {
             stateStore.forget(deletion.recordID)
-            guard case .card(let id) = RecordMapping.target(of: deletion.recordID) else { continue }
-            // Удаление против локальной правки — правка побеждает: карточку
-            // оставляем, её сохранение из очереди создаст запись заново.
-            if pending.contains(.saveRecord(deletion.recordID)) { continue }
-            deletedCards.insert(id)
         }
-
-        // Правка с другого Mac против локального удаления — тоже побеждает
-        // правка: убираем удаление из очереди, карточка вернётся.
-        let resurrected = cards.map { CKSyncEngine.PendingRecordZoneChange.deleteRecord(RecordMapping.recordID(forCard: $0.id)) }
-            .filter { pending.contains($0) }
+        let (deletedCards, resurrected) = Self.resolveEditDeleteConflicts(
+            fetchedCardIDs: cards.map(\.id),
+            deletedRecordIDs: changes.deletions.map(\.recordID),
+            pending: syncEngine.state.pendingRecordZoneChanges
+        )
         if !resurrected.isEmpty {
             syncEngine.state.remove(pendingRecordZoneChanges: resurrected)
         }
@@ -455,6 +449,28 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
             return
         }
         viewModel?.applyRemote(cards: cards, deletedCardIDs: deletedCards, workspaces: workspaces)
+    }
+
+    /// Правка побеждает удаление в обе стороны:
+    /// - удаление с другого Mac против локальной правки в очереди — карточку
+    ///   оставляем, её сохранение из очереди создаст запись заново;
+    /// - правка с другого Mac против локального удаления в очереди — удаление
+    ///   убираем из очереди (`resurrected`), карточка вернётся.
+    static func resolveEditDeleteConflicts(
+        fetchedCardIDs: [UUID],
+        deletedRecordIDs: [CKRecord.ID],
+        pending: [CKSyncEngine.PendingRecordZoneChange]
+    ) -> (deletedCards: Set<UUID>, resurrected: [CKSyncEngine.PendingRecordZoneChange]) {
+        var deletedCards = Set<UUID>()
+        for recordID in deletedRecordIDs {
+            guard case .card(let id) = RecordMapping.target(of: recordID),
+                  !pending.contains(.saveRecord(recordID)) else { continue }
+            deletedCards.insert(id)
+        }
+        let resurrected = fetchedCardIDs
+            .map { CKSyncEngine.PendingRecordZoneChange.deleteRecord(RecordMapping.recordID(forCard: $0)) }
+            .filter { pending.contains($0) }
+        return (deletedCards, resurrected)
     }
 
     private func handleSent(_ sent: CKSyncEngine.Event.SentRecordZoneChanges, syncEngine: CKSyncEngine) {

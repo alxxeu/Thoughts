@@ -111,7 +111,7 @@ struct OnboardingView: View {
         case .home:
             HStack(spacing: 12) {
                 homeOption(.window, title: "In a window", subtitle: "A regular window, like any app.") { WindowHomeScene() }
-                homeOption(.desktop, title: "On your desktop", subtitle: "Cards sit right on your wallpaper.", isRecommended: true) { DesktopHomeScene() }
+                homeOption(.desktop, title: "On your desktop", subtitle: "Your cards on the wallpaper of every desktop.", isRecommended: true) { DesktopHomeScene() }
             }
         case .firstCard:
             // «Окно» в настоящий Space: только рамка, внутри — доска.

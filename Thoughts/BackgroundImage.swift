@@ -38,16 +38,14 @@ final class BackgroundImageStore {
 }
 
 enum BackgroundImagePicker {
-    /// Диалог выбора картинки; `directory` — с какой папки начать (nil — как обычно у системы).
-    /// true — картинка выбрана и сохранена.
+    /// Диалог выбора картинки; true — картинка выбрана и сохранена.
     @discardableResult
-    static func pick(startingIn directory: URL? = nil, message: String) -> Bool {
+    static func pick(message: String) -> Bool {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.message = message
-        panel.directoryURL = directory
         guard panel.runModal() == .OK, let url = panel.url else { return false }
         do {
             try BackgroundImageStore.shared.save(from: url)
@@ -59,10 +57,5 @@ enum BackgroundImagePicker {
             alert.runModal()
             return false
         }
-    }
-
-    /// Папка текущих обоев (для кнопки «Use Current Wallpaper»); nil — система не сказала.
-    static var currentWallpaperFolder: URL? {
-        NSScreen.main.flatMap { NSWorkspace.shared.desktopImageURL(for: $0) }?.deletingLastPathComponent()
     }
 }

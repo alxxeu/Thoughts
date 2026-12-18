@@ -47,21 +47,24 @@ struct SettingsView: View {
         }
     }
 
-    /// Как в Thaw: обычный NavigationSplitView в сцене Window (не Settings —
-    /// та центрирует заголовок и рисует пустую полосу тулбара), заголовок
-    /// раздела — слева в панели окна через navigationTitle.
+    /// Сцена Window (не Settings — та центрирует заголовок и рисует пустую
+    /// полосу тулбара), внутри — SettingsSplitView на NSSplitViewController:
+    /// панель не сворачивается и держит пределы ширины. Заголовок раздела —
+    /// слева над содержимым через navigationTitle.
     /// Окно фиксированного размера: с .windowResizability(.contentSize) в
     /// ThoughtsApp его нельзя ни растянуть, ни сжать.
     private static let windowSize = CGSize(width: 850, height: 600)
 
     private var splitView: some View {
-        NavigationSplitView {
+        SettingsSplitView(sidebarWidth: 180...220) {
             sidebar
-                .navigationSplitViewColumnWidth(ideal: 180, max: 220)
         } detail: {
+            // Новый вид на каждый раздел: прокрутка и состояние не переносятся.
             detail
                 .id(SettingsNavigation.shared.selectedTab)
         }
+        // Колонки под полосой заголовка раскладывает сам разделитель.
+        .ignoresSafeArea()
         .navigationTitle(Self.title(for: SettingsNavigation.shared.selectedTab))
     }
 
@@ -77,6 +80,9 @@ struct SettingsView: View {
             }
         }
         .listStyle(.sidebar)
+        // Средние строки, независимо от размера значков боковой панели
+        // в System Settings → Appearance (Small делал пункты совсем мелкими).
+        .environment(\.sidebarRowSize, .medium)
     }
 
     @ViewBuilder
@@ -137,7 +143,7 @@ struct SettingsView: View {
                             viewModel.desktopOverlay.isEnabled = false
                         }
                         HomeOptionCard(selected: viewModel.desktopOverlay.isEnabled, title: "On your desktop",
-                                       subtitle: "Cards sit right on your wallpaper.", isRecommended: true,
+                                       subtitle: "Your cards on the wallpaper of every desktop.", isRecommended: true,
                                        scene: { DesktopHomeScene() }) {
                             viewModel.desktopOverlay.isEnabled = true
                         }

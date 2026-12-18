@@ -48,6 +48,7 @@ struct SpaceBarSwipeTests {
     }
 }
 
+@MainActor
 struct SpaceBarDestinationTests {
     @Test func ringWithDesktop() {
         #expect(SpaceBarSwipe.destination(current: 1, step: -1, hasDesktop: true) == .desktop)
