@@ -7,7 +7,8 @@ notes into folders or lists, you scatter cards freely across an
 open canvas, exactly where they make sense to you.
 
 
-https://github.com/user-attachments/assets/3dead5b6-c2e1-49d7-8cc9-fe3771b8cc8c
+
+https://github.com/user-attachments/assets/fe964a65-de1a-4903-9381-ab03b913eaa7
 
 
 ## Features
