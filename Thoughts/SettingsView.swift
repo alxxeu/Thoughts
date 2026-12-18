@@ -137,7 +137,7 @@ struct SettingsView: View {
                             viewModel.desktopOverlay.isEnabled = false
                         }
                         HomeOptionCard(selected: viewModel.desktopOverlay.isEnabled, title: "On your desktop",
-                                       subtitle: "Cards sit right on your wallpaper.", isRecommended: true,
+                                       subtitle: "Your cards on the wallpaper of every desktop.", isRecommended: true,
                                        scene: { DesktopHomeScene() }) {
                             viewModel.desktopOverlay.isEnabled = true
                         }
