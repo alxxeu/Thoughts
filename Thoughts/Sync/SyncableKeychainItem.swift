@@ -28,15 +28,12 @@ struct SyncableKeychainItem {
         return read(synchronizable: false)
     }
 
-    /// Результат — только по локальной копии: она обязательна, iCloud —
-    /// по возможности.
+    /// Локальная копия обязательна, iCloud — по возможности. Но если в iCloud осталось прежнее
+    /// значение, запись не удалась: читается первым оно, и старый код продолжал бы работать.
     @discardableResult
     func write(_ value: String) -> Bool {
-        let stored = write(value, synchronizable: false)
-        if isSyncEnabled {
-            write(value, synchronizable: true)
-        }
-        return stored
+        if isSyncEnabled, !write(value, synchronizable: true), read(synchronizable: true) != nil { return false }
+        return write(value, synchronizable: false)
     }
 
     @discardableResult

@@ -148,6 +148,7 @@ struct ContentView: View {
     // как ему нужно реальное удаление карточек через viewModel только
     // после явного подтверждения, а не по одному нажатию пункта меню.
     @State private var isShowingClearSpaceConfirmation = false
+    @State private var clearSpaceSlot: Int?
 
     @State private var overlayWindow = DesktopOverlayWindowController()
 
@@ -240,7 +241,15 @@ struct ContentView: View {
         // makeFirstResponder) не всегда порождает didBecomeKey/didResignKey,
         // на которые реагирует блок выше. SwiftUI-observation здесь надёжнее
         // гадания, какая именно AppKit-нотификация выстрелит.
-        .onChange(of: viewModel.isActiveSpaceLocked) { _, _ in
+        .onChange(of: viewModel.activeSlot) { _, _ in
+            isShowingClearSpaceConfirmation = false
+        }
+        .onChange(of: viewModel.isActiveSpaceLocked) { _, isLocked in
+            if isLocked {
+                isShowingClearSpaceConfirmation = false
+                setFocusedCard(nil)
+                textFocusedCardID = nil
+            }
             guard viewModel.desktopOverlay.isEnabled else { return }
             overlayWindow.apply()
         }
@@ -291,7 +300,9 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .setCardTag)) { notification in
             guard let id = textFocusedCardID ?? focusedCardID,
-                  let index = viewModel.cards.firstIndex(where: { $0.id == id }) else { return }
+                  !viewModel.isActiveSpaceLocked,
+                  let index = viewModel.cards.firstIndex(where: { $0.id == id }),
+                  viewModel.cards[index].privacyMode == .none || viewModel.revealedCardIDs.contains(id) else { return }
             let color = notification.object as? CardTagColor
             viewModel.cards[index].tagColor = color
             if color != nil { onboardingViewModel.handle(.tagColorSet) }
@@ -303,6 +314,7 @@ struct ContentView: View {
             onboardingViewModel.handle(.spoilerSet)
         }
         .onReceive(NotificationCenter.default.publisher(for: .requestClearSpace)) { _ in
+            clearSpaceSlot = viewModel.activeSlot
             isShowingClearSpaceConfirmation = true
         }
         .alert(
@@ -311,7 +323,8 @@ struct ContentView: View {
         ) {
             Button("Cancel", role: .cancel) {}
             Button("Clear All Cards", role: .destructive) {
-                viewModel.clearActiveSpace()
+                // Space могли переключить глобальным шорткатом, пока открыт вопрос.
+                if viewModel.activeSlot == clearSpaceSlot { viewModel.clearActiveSpace() }
             }
         }
         message: {

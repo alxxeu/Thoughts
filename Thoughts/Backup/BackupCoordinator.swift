@@ -138,9 +138,11 @@ enum BackupCoordinator {
 
         guard let replacing = askImportMode(snapshot, fileName: url.lastPathComponent, viewModel: viewModel) else { return }
 
-        // Замена сняла бы Space Lock: без проверки импорт был бы его обходом.
-        if replacing, viewModel.isSpaceLockEnforced, snapshot.removesProtection(from: viewModel.workspaces) {
-            authenticateOwner(viewModel, reason: "replace protected Spaces with unprotected ones") { success in
+        // Замена сняла бы Space Lock или стёрла запертое: без проверки импорт был бы обходом.
+        let isEnforced = viewModel.isSpaceLockEnforced
+        if replacing, !viewModel.makeSnapshot().lockedSummary(passcodeEnabled: isEnforced).isEmpty
+            || (isEnforced && snapshot.removesProtection(from: viewModel.workspaces)) {
+            authenticateOwner(viewModel, reason: "replace locked Spaces and cards") { success in
                 if success { finishImport(snapshot, replacing: replacing, viewModel: viewModel) }
             }
             return

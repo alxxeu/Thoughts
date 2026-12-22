@@ -27,9 +27,13 @@ struct KanbanBoard: Equatable {
 
     // MARK: - Текст ↔ модель
 
+    /// Каждая плитка — отдельное поле ввода: больше — открываем обычным текстом.
+    static let maxLines = 1_000
+
     /// Первая строка текста — метка виджета.
     static func isBoard(_ text: String) -> Bool {
         text.prefix(while: { $0 != "\n" }).trimmingCharacters(in: .whitespaces) == marker
+            && text.utf8.lazy.filter { $0 == 10 }.count <= maxLines
     }
 
     /// nil — это не виджет (нет метки). Разбор терпимый: незнакомая строка
@@ -43,6 +47,7 @@ struct KanbanBoard: Equatable {
         for raw in lines {
             let line = raw.hasSuffix("\r") ? String(raw.dropLast()) : raw
             if line == columnBreak {
+                guard columns.count < maxColumns else { continue }
                 columns.append(Column(title: "", items: []))
                 titleAllowed = true
                 continue
@@ -162,7 +167,7 @@ struct KanbanBoard: Equatable {
     }
 
     /// Больше колонок не заводим.
-    static let maxColumns = 10
+    nonisolated static let maxColumns = 10
 
     /// Новая колонка справа (id нужен, чтобы сфокусировать её заголовок); nil — уже 10.
     @discardableResult

@@ -82,6 +82,7 @@
 
   <h2>4. Passcode &amp; Touch ID</h2>
   <p>Your passcode is stored in the macOS Keychain using Apple's own security frameworks — on your device only, or, with iCloud sync on, also in your iCloud Keychain (see Section 3). Touch ID authentication is handled entirely by Apple's LocalAuthentication framework and never leaves your Mac.</p>
+  <p>Space Lock, Spoiler and Lock hide your cards inside Thoughts. They don't encrypt the files on your Mac: your cards, the Archive and the automatic safety copies are stored unencrypted in the app's container, and someone with access to your macOS account could open them. FileVault encrypts everything on your disk while your Mac is off.</p>
 
   <h2>5. AI agents (optional)</h2>
   <p>Thoughts has no built-in AI and sends nothing to AI providers itself. If you turn on <strong>Allow agents</strong> in Settings, AI agents on your Mac, such as Claude or Cursor, can connect to Thoughts and read, create, edit, move and archive your cards. This is off by default. Each new agent has to be allowed by you first, and you can take the permission back in Settings.</p>
@@ -89,7 +90,7 @@
   <p>Versions before 1.7 had AI features that used your own API keys. Version 1.7 removes the keys stored on this Mac. If iCloud sync was on, copies may remain in your iCloud Keychain. Versions before 1.7 still send the text you ask about directly to the AI provider you choose.</p>
 
   <h2>6. Backups &amp; export</h2>
-  <p>Backups are files you create yourself and save wherever you choose; Thoughts doesn't send them anywhere. A backup can be encrypted with a password you set (AES-256). Automatic safety copies made before an import or before the first iCloud sync stay inside the app's container on your Mac.</p>
+  <p>Backups are files you create yourself and save wherever you choose; Thoughts doesn't send them anywhere. A backup can be encrypted with a password you set (AES-256). Automatic safety copies made before an import or before the first iCloud sync stay inside the app's container on your Mac, unencrypted, for up to 30 days.</p>
 
   <h2>7. Spotlight search</h2>
   <p>Thoughts indexes your card text locally so macOS Spotlight can search it. This index lives only on your device and is managed by macOS itself. Cards or Spaces you've locked or marked private are automatically excluded from this index.</p>

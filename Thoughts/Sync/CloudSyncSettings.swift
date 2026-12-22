@@ -45,6 +45,7 @@ final class CloudSyncSettings {
     let isAvailableInBuild: Bool = CloudSyncSettings.hasCloudKitEntitlement()
 
     private init() {
+        LaunchArguments.dropProtected()
         isEnabled = UserDefaults.standard.bool(forKey: Self.isEnabledKey)
         keepsLocks = UserDefaults.standard.bool(forKey: Self.keepsLocksKey)
     }

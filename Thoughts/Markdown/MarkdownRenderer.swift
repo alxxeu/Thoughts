@@ -63,7 +63,7 @@ enum MarkdownRenderer {
             let mono = NSFont.monospacedSystemFont(ofSize: typography.font.pointSize * 0.92, weight: .regular)
             switch paragraph.block {
             case .heading(let level):
-                let scale: CGFloat = [1.5, 1.3, 1.15][level - 1]
+                let scale: CGFloat = [1.5, 1.3, 1.15][min(max(level, 1), 3) - 1]
                 paragraphFont = NSFontManager.shared.convert(
                     NSFont(descriptor: typography.font.fontDescriptor, size: typography.font.pointSize * scale) ?? typography.font,
                     toHaveTrait: .boldFontMask

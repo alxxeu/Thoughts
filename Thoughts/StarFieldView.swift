@@ -115,7 +115,9 @@ struct StarFieldCanvas: View {
         // 24 кадра/сек вместо частоты экрана (до 120 Гц) — движение
         // медленное, разницы на глаз нет, а работы в 3-5 раз меньше.
         TimelineView(.animation(minimumInterval: 1.0 / 24.0)) { timeline in
-            Canvas { context, size in
+            Canvas { context, fullSize in
+                // Больше экрана звёзды не видны, а число клеток растёт с площадью.
+                let size = CGSize(width: min(fullSize.width, 4_000), height: min(fullSize.height, 4_000))
                 let now = timeline.date.timeIntervalSinceReferenceDate
 
                 // Фиксированная плотность: 1 звезда примерно на каждые 1600 px²,

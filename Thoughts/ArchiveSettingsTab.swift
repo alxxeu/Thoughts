@@ -26,7 +26,11 @@ struct ArchiveSettingsTab: View {
 
             if !archive.items.isEmpty {
                 Section {
-                    SettingsRowButton(title: "Empty Archive\u{2026}") { isConfirmingEmpty = true }
+                    SettingsRowButton(title: "Empty Archive\u{2026}") {
+                        confirmOwner(if: archive.items.contains(where: viewModel.isHidden), reason: "empty the Archive") {
+                            isConfirmingEmpty = true
+                        }
+                    }
                 }
             }
         }
@@ -35,8 +39,14 @@ struct ArchiveSettingsTab: View {
             Button("Cancel", role: .cancel) {}
             Button("Delete Forever", role: .destructive) { archive.removeAll() }
         } message: {
-            Text("\(archive.items.count) card\(archive.items.count == 1 ? "" : "s") will be deleted permanently. This can\u{2019}t be undone.")
+            Text("\(archive.items.count) card\(archive.items.count == 1 ? "" : "s") will be deleted from the Archive. This can\u{2019}t be undone. Safety copies made before an import or the first iCloud sync are kept for up to 30 days.")
         }
+    }
+
+    /// Скрытую карточку вернуть или удалить может только владелец Mac.
+    private func confirmOwner(if isNeeded: Bool, reason: String, then action: @escaping () -> Void) {
+        guard isNeeded else { return action() }
+        viewModel.authenticateWithTouchID(reason: reason) { if $0 { action() } }
     }
 
     private func row(_ item: ArchivedCard) -> some View {
@@ -56,8 +66,12 @@ struct ArchiveSettingsTab: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Restore") { viewModel.restoreFromArchive(item.id) }
-            Button("Delete", role: .destructive) { archive.remove(item.id) }
+            Button("Restore") {
+                confirmOwner(if: isPrivate, reason: "restore a hidden card") { viewModel.restoreFromArchive(item.id) }
+            }
+            Button("Delete", role: .destructive) {
+                confirmOwner(if: isPrivate, reason: "delete a hidden card") { archive.remove(item.id) }
+            }
         }
     }
 }

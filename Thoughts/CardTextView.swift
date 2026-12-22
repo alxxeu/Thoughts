@@ -511,7 +511,7 @@ private final class CardNSTextView: NSTextView {
         }
 
         let digits = line.prefix { $0.isNumber }
-        guard !digits.isEmpty, let number = Int(digits) else { return nil }
+        guard !digits.isEmpty, let number = Int(digits), number < LiveMarkdown.maxListNumber else { return nil }
 
         let rest = line[line.index(line.startIndex, offsetBy: digits.count)...]
         guard rest.hasPrefix(". ") else { return nil }
@@ -639,6 +639,7 @@ struct CardTextView: NSViewRepresentable {
             // Записи отмен хранят позиции в прежнем тексте — применённые к
             // новому, они ломали бы ⌘Z (и менеджер отмен всего окна).
             context.coordinator.undoManager.removeAllActions()
+            textView.atoms = [] // от прежнего текста, до restyle ниже
             textView.string = text
             Self.restyle(textView, typography: typography)
             let length = (textView.string as NSString).length
@@ -693,6 +694,12 @@ struct CardTextView: NSViewRepresentable {
         textView.insertionPointColor = typography.color
         textView.typingAttributes = MarkdownRenderer.baseAttributes(typography)
         textView.dividerLineColor = typography.color.withAlphaComponent(0.22)
+    }
+
+    /// Длина маркера списка в начале строки (для тестов); nil — не список.
+    static func listPrefixLength(in line: String) -> Int? {
+        let ns = line as NSString
+        return CardNSTextView.detectListPrefix(in: ns, lineRange: NSRange(location: 0, length: ns.length))?.length
     }
 
     // MARK: - Coordinator

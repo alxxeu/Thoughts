@@ -1,4 +1,5 @@
 import AppKit
+import Security
 
 /// Ответ пользователя на вопрос о доступе агента.
 struct AgentGrant: Codable, Identifiable, Equatable {
@@ -17,16 +18,43 @@ final class AgentAccess {
     private static let key = "agents.grants"
 
     private(set) var grants: [AgentGrant] {
-        didSet { defaults.set(try? JSONEncoder().encode(grants), forKey: Self.key) }
+        didSet { save(try? JSONEncoder().encode(grants)) }
     }
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let save: (Data?) -> Void
     @ObservationIgnored private var asking: [String: String] = [:] // программа → имя в открытом вопросе
     /// Вопрос пользователю (в тестах — свой).
     @ObservationIgnored var ask: @MainActor (AgentProgram, String, @escaping (Bool) -> Void) -> Void = { AgentAccess.showAlert(agent: $0, name: $1, answer: $2) }
 
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        grants = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([AgentGrant].self, from: $0) } ?? []
+    /// Ответы — в Keychain приложения, а не в UserDefaults: туда другая программа могла бы
+    /// вписать разрешение сама себе. Своё хранилище передают тесты.
+    init(load: (() -> Data?)? = nil, save: ((Data?) -> Void)? = nil) {
+        self.save = save ?? { Self.saveGrants($0) }
+        grants = (load ?? { Self.loadGrants() })().flatMap { try? JSONDecoder().decode([AgentGrant].self, from: $0) } ?? []
+    }
+
+    private static let query: [CFString: Any] = [
+        kSecClass: kSecClassGenericPassword,
+        kSecAttrService: "com.alxeu.Thoughts.agents",
+        kSecAttrAccount: key,
+        kSecUseDataProtectionKeychain: true
+    ]
+
+    static func loadGrants() -> Data? {
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query.merging([kSecReturnData: true]) { $1 } as CFDictionary, &item)
+        return status == errSecSuccess ? item as? Data : nil
+    }
+
+    static func saveGrants(_ data: Data?) {
+        guard let data else { return }
+        let attributes: [CFString: Any] = [
+            kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        ]
+        var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(query.merging(attributes) { $1 } as CFDictionary, nil)
+        }
+        if status != errSecSuccess { print("Couldn't save agent permissions: \(status)") }
     }
 
     func isAllowed(_ program: String) -> Bool {
@@ -70,6 +98,8 @@ final class AgentAccess {
         }
         if agent.id == agent.path {
             text += "\n\nYour answer applies to everything run by this program."
+        } else if !agent.id.hasPrefix("/"), agent.id != AgentProgram.claudeDesktop {
+            text += "\n\nYour answer also applies to any script or tool this program runs."
         } else if agent.id.hasPrefix("/") {
             text += "\n\nYour answer applies to every program in the folder \(agent.id), and to everything they run."
         }

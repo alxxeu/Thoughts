@@ -83,7 +83,32 @@ extension CardRecord {
     }
 }
 
+/// Пределы для данных извне (бэкап, iCloud): приложение их переживёт, реальные доски до них не доходят.
+enum BoardLimits {
+    static let cardSize: CGFloat = 10_000
+    static let position: CGFloat = 100_000
+    static let cardCount = 10_000
+
+    static func size(_ value: CGFloat) -> CGFloat { min(max(value, BoardViewModel.minCardSize), cardSize) }
+    static func position(_ value: CGFloat) -> CGFloat { min(max(value, -position), position) }
+}
+
 extension CardRecord {
+    /// nil — геометрия не число. Даты из будущего выигрывали бы любое слияние — не позже `now`.
+    func sanitized(now: Date = Date()) -> CardRecord? {
+        guard [x, y, width, height].allSatisfy(\.isFinite) else { return nil }
+        var card = self
+        card.x = BoardLimits.position(x)
+        card.y = BoardLimits.position(y)
+        card.width = BoardLimits.size(width)
+        card.height = BoardLimits.size(height)
+        card.raisedAt = min(raisedAt, now)
+        card.contentModifiedAt = min(contentModifiedAt, now)
+        card.geometryModifiedAt = min(geometryModifiedAt, now)
+        card.metaModifiedAt = min(metaModifiedAt, now)
+        return card
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, workspaceSlot, text, textFormat, formattingData, x, y, width, height, raisedAt
         case tagColor, privacyMode, isAIGenerated, contentModifiedAt, geometryModifiedAt, metaModifiedAt
@@ -132,6 +157,14 @@ extension CardRecord {
 }
 
 extension WorkspaceRecord {
+    func sanitized(now: Date = Date()) -> WorkspaceRecord {
+        var workspace = self
+        let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(BoardViewModel.maxWorkspaceNameLength))
+        workspace.name = name.isEmpty ? Workspace.defaultName(forSlot: slot) : name
+        workspace.modifiedAt = min(modifiedAt, now)
+        return workspace
+    }
+
     init(_ workspace: Workspace) {
         slot = workspace.slot
         name = workspace.name

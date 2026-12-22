@@ -58,7 +58,10 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { await self?.fetchChanges() }
+            Task { @MainActor in
+                if CloudSyncSettings.shared.isEnabled { KeychainSync.reconcile(uploadLocal: false, showNotices: false) }
+                await self?.fetchChanges()
+            }
         }
 
         guard settings.isEnabled else {
@@ -73,7 +76,8 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
     }
 
     /// Тумблер "Sync with iCloud" включили.
-    func enable() async {
+    /// - Parameter ownerConfirmed: владелец уже подтвердил себя в Settings.
+    func enable(ownerConfirmed: Bool = false) async {
         guard settings.isAvailableInBuild, let viewModel else { return }
         let container = makeContainer()
         guard await checkAccount(container) else { return }
@@ -102,7 +106,7 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
             return
         }
         isInitialFetch = false
-        await resolveInitialSync()
+        await resolveInitialSync(ownerConfirmed: ownerConfirmed)
         await sendChanges()
     }
 
@@ -116,6 +120,8 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
     }
 
     private func stop() {
+        // Код могли сменить на другом Mac: без синка читается локальная копия, и старый заработал бы снова.
+        if settings.isEnabled { KeychainSync.reconcile(uploadLocal: false, showNotices: false) }
         engine = nil
         stateStore.reset()
         settings.isEnabled = false
@@ -251,7 +257,7 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
 
     // MARK: - First sync
 
-    private func resolveInitialSync() async {
+    private func resolveInitialSync(ownerConfirmed: Bool) async {
         guard let viewModel, let engine else { return }
         let remote = BoardSnapshot(
             workspaces: initialWorkspaces.values.sorted { $0.slot < $1.slot },
@@ -274,11 +280,23 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
 
         switch askInitialSyncChoice(remote: remote, local: viewModel.makeSnapshot()) {
         case .merge:
-            viewModel.applyRemote(cards: remote.cards, deletedCardIDs: [], workspaces: remote.workspaces)
+            viewModel.applyRemote(cards: remote.cards, deletedCardIDs: [], workspaces: remote.workspaces, keepLocks: true)
             // Объединение должно оказаться и в iCloud: карточки, которые
             // были только здесь, и те, где новее локальная версия.
             enqueueEverythingLocal()
         case .useCloud:
+            // Доска из iCloud заменила бы запертые Spaces и карточки этого Mac.
+            if !ownerConfirmed, viewModel.hasLocks {
+                let isOwner = await withCheckedContinuation { continuation in
+                    viewModel.authenticateWithTouchID(reason: "replace locked Spaces and cards") { continuation.resume(returning: $0) }
+                }
+                guard isOwner else {
+                    settings.keepsLocks = true
+                    stop()
+                    settings.status = .unavailable("Sync is off: replacing locked cards needs your confirmation.")
+                    return
+                }
+            }
             viewModel.replaceWithRemote(remote)
         case .useThisMac:
             let localIDs = Set(viewModel.makeSnapshot().cards.map(\.id))

@@ -154,6 +154,9 @@ nonisolated enum LiveMarkdown {
                      replacement: "\n```\n", selection: NSRange(location: newlineBefore.location + 5, length: 0))
     }
 
+    /// С этого числа `1. ` — просто текст: следующий номер мог бы переполнить Int.
+    static let maxListNumber = 1_000_000_000
+
     /// Return в пункте списка: продолжить список (`- `, `- [ ] `, `> `, `2. `);
     /// в пустом пункте — снять маркер. nil — обычный перевод строки.
     static func newline(at location: Int, text: String, paragraphs: [MarkdownStyler.Paragraph]? = nil) -> MarkdownFormatting.Edit? {
@@ -169,11 +172,12 @@ nonisolated enum LiveMarkdown {
         case .quote: next = "> "
         case .numbered:
             let number = Int(content.prefix { $0.isNumber }) ?? 0
+            guard number < maxListNumber else { return nil }
             next = "\(number + 1). "
         default: return nil
         }
         let markerLength = line.blockMarker?.length
-            ?? ((content.range(of: #"^\d+\. "#, options: .regularExpression)).map { content.distance(from: $0.lowerBound, to: $0.upperBound) } ?? 0)
+            ?? ((content.range(of: #"^\d+\. "#, options: .regularExpression)).map { (String(content[$0]) as NSString).length } ?? 0)
         if (content as NSString).length <= markerLength {
             // Пустой пункт — Return снимает маркер.
             return MarkdownFormatting.Edit(range: line.range, replacement: "", selection: NSRange(location: line.range.location, length: 0))

@@ -42,6 +42,8 @@ extension Notification.Name {
     /// TagPopoverView — выбран настоящий цвет тега (не "без тега").
     static let cardTagColorWasSet = Notification.Name("CardTagColorWasSet")
     /// object — CardTagColor или nil (снять тег).
+    /// Спрятать раскрытые карточки Spoiler/Lock: сон, блокировка экрана, бездействие.
+    static let hideRevealedCards = Notification.Name("HideRevealedCards")
     static let setCardTag = Notification.Name("SetCardTag")
     /// TagPopoverView — privacyMode переключился ИМЕННО в .spoiler (не обратно в .none).
     static let cardDidBecomeSpoiler = Notification.Name("CardDidBecomeSpoiler")

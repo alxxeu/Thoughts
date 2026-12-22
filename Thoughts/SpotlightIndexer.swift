@@ -44,7 +44,18 @@ nonisolated enum SpotlightIndexer {
         lastReindex = Task {
             await previous?.value
             let index = CSSearchableIndex.default()
-            try? await index.deleteSearchableItems(withDomainIdentifiers: [domainIdentifier])
+            // Не удалилось — запертая карточка осталась бы в поиске. Не вышло и с третьего
+            // раза — повторит следующее сохранение или запуск: индекс всегда строится с нуля.
+            for attempt in 1...3 {
+                do {
+                    try await index.deleteSearchableItems(withDomainIdentifiers: [domainIdentifier])
+                    break
+                } catch {
+                    print("Spotlight cleanup failed (\(attempt)): \(error)")
+                    guard attempt < 3 else { return }
+                    try? await Task.sleep(for: .seconds(2))
+                }
+            }
             let items = cards.compactMap(searchableItem(for:))
             guard !items.isEmpty else { return }
             try? await index.indexSearchableItems(items)

@@ -2,13 +2,14 @@ import Foundation
 
 /// Страховочные копии перед необратимыми операциями (импорт с заменой,
 /// первое включение синка) — в `Application Support/Thoughts/Backups`,
-/// рядом с самим board.json. Хранятся последние `keepCount`, более старые
-/// удаляются.
+/// рядом с самим board.json. Хранятся последние `keepCount` и не дольше `retention`,
+/// остальные удаляются (в том числе before-markdown-*.json от BoardStore).
 ///
 /// Не шифруются: лежат в том же sandbox-контейнере, что и открытый
 /// board.json, — пароль здесь ничего бы не добавил.
 enum AutomaticBackups {
     private static let keepCount = 10
+    private static let retention: TimeInterval = 30 * 24 * 3600
 
     static var folder: URL {
         BoardStore.dataFolder.appendingPathComponent("Backups", isDirectory: true)
@@ -33,11 +34,14 @@ enum AutomaticBackups {
         return url
     }
 
-    private static func pruneOldBackups() {
+    static func pruneOldBackups(in folder: URL = folder, now: Date = Date()) {
         let files = (try? FileManager.default.contentsOfDirectory(
             at: folder,
             includingPropertiesForKeys: [.creationDateKey]
         )) ?? []
+        for url in files where url.pathExtension == BackupCodec.fileExtension || url.lastPathComponent.hasPrefix("before-markdown-") {
+            if now.timeIntervalSince(creationDate(url)) > retention { try? FileManager.default.removeItem(at: url) }
+        }
         let backups = files
             .filter { $0.pathExtension == BackupCodec.fileExtension }
             .sorted { creationDate($0) > creationDate($1) }

@@ -100,7 +100,7 @@ enum RecordMapping {
             contentModifiedAt: values["contentModifiedAt"] as? Date ?? Card.unknownDate,
             geometryModifiedAt: values["geometryModifiedAt"] as? Date ?? Card.unknownDate,
             metaModifiedAt: values["metaModifiedAt"] as? Date ?? Card.unknownDate
-        )
+        ).sanitized()
     }
 
     // MARK: - Workspace
@@ -125,6 +125,6 @@ enum RecordMapping {
             name: values["name"] as? String ?? Workspace.defaultName(forSlot: slot),
             isProtected: (values["isProtected"] as? Int64 ?? 0) != 0,
             modifiedAt: values["modifiedAt"] as? Date ?? Card.unknownDate
-        )
+        ).sanitized()
     }
 }

@@ -14,6 +14,9 @@ enum AutoLockInterval: Double, CaseIterable, Identifiable {
 
     var id: Double { rawValue }
 
+    /// Чем больше, тем дольше Space остаётся открытым.
+    var weakness: Double { self == .never ? .infinity : rawValue }
+
     var title: String {
         switch self {
         case .never: return "Only when use \u{2318}+L"
@@ -67,7 +70,10 @@ final class SecuritySettings {
     }
 
     private init() {
-        isPasscodeEnabled = UserDefaults.standard.bool(forKey: Self.passcodeEnabledKey)
+        LaunchArguments.dropProtected()
+        // Код есть, а тумблер выключен — настройку поменяли в обход приложения: само оно,
+        // выключая passcode, стирает и код (см. disablePasscode).
+        isPasscodeEnabled = UserDefaults.standard.bool(forKey: Self.passcodeEnabledKey) || PasscodeStore.hasPasscode
         isTouchIDEnabled = UserDefaults.standard.bool(forKey: Self.touchIDEnabledKey)
 
         if UserDefaults.standard.object(forKey: Self.autoLockKey) != nil {
@@ -76,5 +82,22 @@ final class SecuritySettings {
         } else {
             autoLockInterval = .fiveMinutes
         }
+    }
+}
+
+/// Аргументы запуска (`-ключ значение`) перекрывают UserDefaults. Замки ими снимать нельзя.
+enum LaunchArguments {
+    static func withoutProtected(_ arguments: [String: Any]) -> [String: Any] {
+        arguments.filter { key, _ in !["security.", "sync.", "agents."].contains { key.hasPrefix($0) } }
+    }
+
+    /// В Debug оставляем: так проверяются настройки на один запуск.
+    static func dropProtected() {
+        #if !DEBUG
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        defaults.setVolatileDomain(withoutProtected(arguments), forName: UserDefaults.argumentDomain)
+        #endif
     }
 }

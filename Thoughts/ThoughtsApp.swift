@@ -260,6 +260,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CloudSyncEngine.shared.start(viewModel: viewModel)
             AgentServer.shared.start(viewModel: viewModel)
             KeychainSync.removeOldAIKeys()
+            #if !DEBUG
+            // Не в Debug: запуск тестов стирал бы старые копии разработчика.
+            AutomaticBackups.pruneOldBackups()
+            #endif
             registerSpaceHotKeys(viewModel)
             lockSpacesWhenAway(viewModel)
         }
@@ -315,7 +319,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "OK")
         alert.addButton(withTitle: "Show in Finder")
         if alert.runModal() == .alertSecondButtonReturn {
-            NSWorkspace.shared.activateFileViewerSelecting([url])
+            // В файле открытый текст всех карточек, в том числе запертых.
+            viewModel?.authenticateWithTouchID(reason: "show the file with your cards") { success in
+                if success { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+            }
         }
     }
 

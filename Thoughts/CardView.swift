@@ -252,7 +252,11 @@ struct CardView: View {
                 if inside { NSCursor.arrow.set() }
             }
             .popover(isPresented: $isShowingTagPopover, arrowEdge: .bottom) {
-                TagPopoverView(selectedColor: $card.tagColor, privacyMode: $card.privacyMode,
+                TagPopoverView(selectedColor: $card.tagColor, privacyMode: Binding(
+                                   get: { card.privacyMode },
+                                   // Карточку могли запереть, пока поповер открыт.
+                                   set: { if !isPrivacyLocked { card.privacyMode = $0 } }
+                               ),
                                onSelect: {
                                    isShowingTagPopover = false
                                    viewModel.saveImmediately()
@@ -474,6 +478,17 @@ struct CardView: View {
         // фокусе" перехватывается раньше, в CardNSTextView.cancelOperation —
         // NSTextView не пропускает Escape дальше по цепочке сам.
         .onExitCommand(perform: isInFocusMode ? onRequestExitFocus : nil)
+        .onChange(of: isPrivacyLocked) { _, isLocked in
+            if isLocked { isShowingTagPopover = false }
+        }
+        .onChange(of: isRevealed) { _, isRevealed in
+            viewModel.setRevealed(isRevealed, cardID: card.id)
+        }
+        .onDisappear { viewModel.setRevealed(false, cardID: card.id) }
+        .onReceive(NotificationCenter.default.publisher(for: .hideRevealedCards)) { _ in
+            cancelRelock()
+            isRevealed = false
+        }
         .onChange(of: card.privacyMode) { _, newMode in
             cancelRelock()
             if newMode != .none {

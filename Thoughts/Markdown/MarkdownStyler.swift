@@ -62,8 +62,16 @@ nonisolated enum MarkdownStyler {
         }
     }
 
+    /// Длиннее — показываем без разметки: разбор и вёрстка идут на главном потоке.
+    private static let maxStyledLength = 200_000
+    private static let maxLinkText = 1_000
+    private static let maxLinkAddress = 4_000
+
     static func parse(_ text: String) -> [Paragraph] {
         let ns = text as NSString
+        guard ns.length <= maxStyledLength else {
+            return [Paragraph(range: NSRange(location: 0, length: ns.length), block: .paragraph, blockMarker: nil, inlines: [], markers: [])]
+        }
         var result: [Paragraph] = []
         var location = 0
         // Индекс строки с открывающим ``` — пока блок кода не закрыт.
@@ -93,7 +101,7 @@ nonisolated enum MarkdownStyler {
         var column = 0
         for index in result.indices {
             result[index].column = column
-            if result[index].isColumnBreak { column += 1 }
+            if result[index].isColumnBreak, column < KanbanBoard.maxColumns - 1 { column += 1 }
         }
 
         // Соседние строки цитаты — один блок (одна подложка и полоса).
@@ -149,7 +157,7 @@ nonisolated enum MarkdownStyler {
         var blockMarker: NSRange?
         var bodyStart = range.location
         if let match = line.range(of: #"^#{1,3} "#, options: .regularExpression) {
-            let length = line.distance(from: match.lowerBound, to: match.upperBound)
+            let length = (String(line[match]) as NSString).length
             block = .heading(length - 1)
             blockMarker = NSRange(location: range.location, length: length)
             bodyStart += length
@@ -323,10 +331,11 @@ nonisolated enum MarkdownStyler {
     }
 
     private static func linkMatch(in ns: NSString, at start: Int, end: Int) -> (text: NSRange, tail: NSRange, url: String)? {
-        guard let closeBracket = find(closeBracketChar, in: ns, from: start + 1, to: end),
+        // Пределы длины: иначе строка из одних `[` разбиралась бы за квадратичное время.
+        guard let closeBracket = find(closeBracketChar, in: ns, from: start + 1, to: min(end, start + 1 + maxLinkText)),
               closeBracket > start + 1,
               closeBracket + 1 < end, ns.character(at: closeBracket + 1) == openParen,
-              let closeParen = matchingParen(in: ns, from: closeBracket + 2, to: end),
+              let closeParen = matchingParen(in: ns, from: closeBracket + 2, to: min(end, closeBracket + 2 + maxLinkAddress)),
               closeParen > closeBracket + 2 else { return nil }
         let url = ns.substring(with: NSRange(location: closeBracket + 2, length: closeParen - closeBracket - 2))
         guard !url.contains(" ") else { return nil }

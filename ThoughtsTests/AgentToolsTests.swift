@@ -141,8 +141,8 @@ struct AgentToolsTests {
     }
 
     @Test func newAgentIsAskedOnceAndTheAnswerIsRemembered() throws {
-        let defaults = try #require(UserDefaults(suiteName: "agent-tests-\(UUID().uuidString)"))
-        let access = AgentAccess(defaults: defaults)
+        var stored: Data?
+        let access = AgentAccess(load: { stored }, save: { stored = $0 })
         var answers: [(Bool) -> Void] = []
         access.ask = { _, _, answer in answers.append(answer) }
         let agent = AgentProgram(id: "TEAM:agent", path: "/Applications/Agent.app")
@@ -153,7 +153,7 @@ struct AgentToolsTests {
         answers[0](false)
         #expect(access.refusal(for: agent, name: "Agent")?.contains("did not allow") == true)
         access.setAllowed(true, program: agent.id)
-        #expect(AgentAccess(defaults: defaults).refusal(for: agent, name: nil) == nil)
+        #expect(AgentAccess(load: { stored }, save: { _ in }).refusal(for: agent, name: nil) == nil)
         // Другая программа с тем же именем — новый вопрос.
         #expect(access.refusal(for: AgentProgram(id: "OTHER:agent", path: "/tmp/x"), name: "Agent") != nil)
         #expect(answers.count == 2)

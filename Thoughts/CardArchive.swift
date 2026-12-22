@@ -4,6 +4,8 @@ import Foundation
 struct ArchivedCard: Codable, Identifiable, Equatable {
     var record: CardRecord
     var archivedAt: Date
+    /// Прежняя версия карточки, правленной агентом: id самой карточки, она осталась на доске.
+    var originalID: UUID?
     var id: UUID { record.id }
     var slot: Int { record.workspaceSlot }
 }
@@ -34,9 +36,9 @@ final class CardArchive {
         return BoardStore.dataFolder.appendingPathComponent(DemoMode.isActive ? "demo-archive.json" : "archive.json")
     }
 
-    func add(_ cards: [Card], slot: Int, now: Date = Date()) {
+    func add(_ cards: [Card], slot: Int, originalID: UUID? = nil, now: Date = Date()) {
         guard !cards.isEmpty else { return }
-        items.insert(contentsOf: cards.map { ArchivedCard(record: CardRecord($0, slot: slot), archivedAt: now) }, at: 0)
+        items.insert(contentsOf: cards.map { ArchivedCard(record: CardRecord($0, slot: slot), archivedAt: now, originalID: originalID) }, at: 0)
         purgeExpired(now: now)
         save()
     }

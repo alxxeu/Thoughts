@@ -179,8 +179,18 @@ final class BoardViewModel {
     }
 
     /// Прятать ли текст карточки в Settings → Archive: сама приватная или её Space сейчас заперт.
+    /// У прежней версии карточки агента смотрим и на саму карточку: её могли запереть позже.
     func isHidden(_ item: ArchivedCard) -> Bool {
-        item.record.privacyMode != CardPrivacyMode.none.rawValue || isLocked(slot: item.slot)
+        if item.record.privacyMode != CardPrivacyMode.none.rawValue || isLocked(slot: item.slot) { return true }
+        guard let id = item.originalID, let live = locateCard(id: id) else { return false }
+        return live.card.privacyMode != .none || isLocked(slot: live.workspace.slot)
+    }
+
+    /// Задан passcode, есть защищённый Space или карточка с Lock: включать и выключать синк
+    /// может только владелец — синк меняет passcode и уносит карточки в iCloud.
+    var hasLocks: Bool {
+        securitySettings.isPasscodeEnabled || workspaces.contains(where: \.isProtected)
+            || cardsByWorkspace.values.joined().contains { $0.privacyMode == .lock }
     }
 
     // MARK: - Space Lock
@@ -224,8 +234,37 @@ final class BoardViewModel {
     /// таймер только активного Space — с другими Space пользователь
     /// физически не может взаимодействовать, пока они не выбраны.
     func recordInteraction() {
+        scheduleIdleHide()
         guard unlockedProtectedSlots.contains(activeSlot) else { return }
         scheduleIdleLock(for: activeSlot)
+    }
+
+    /// Раскрытые карточки Spoiler/Lock (сообщает CardView) — прячутся по тому же времени бездействия.
+    @ObservationIgnored private(set) var revealedCardIDs: Set<UUID> = []
+    @ObservationIgnored private var idleHideTask: Task<Void, Never>?
+
+    func setRevealed(_ isRevealed: Bool, cardID: UUID) {
+        if isRevealed { revealedCardIDs.insert(cardID) } else { revealedCardIDs.remove(cardID) }
+        scheduleIdleHide()
+    }
+
+    private func scheduleIdleHide() {
+        idleHideTask?.cancel()
+        idleHideTask = nil
+        guard !revealedCardIDs.isEmpty, securitySettings.autoLockInterval != .never else { return }
+        let interval = securitySettings.autoLockInterval.rawValue
+        idleHideTask = Task {
+            try? await Task.sleep(for: .seconds(interval))
+            guard !Task.isCancelled else { return }
+            NotificationCenter.default.post(name: .hideRevealedCards, object: nil)
+        }
+    }
+
+    /// Новое время Auto-Lock — сразу и для Spaces, которые уже открыты.
+    func setAutoLockInterval(_ interval: AutoLockInterval) {
+        securitySettings.autoLockInterval = interval
+        for slot in unlockedProtectedSlots { scheduleIdleLock(for: slot) }
+        scheduleIdleHide()
     }
 
     /// Не создаёт нового таймера на каждое взаимодействие — переиспользует
@@ -250,6 +289,7 @@ final class BoardViewModel {
     /// Mac уснул или заблокирован: таймер во сне мог бы не сработать. Режим
     /// «Only when use ⌘L» не трогаем — там пользователь запирает сам.
     func lockAwaySpaces() {
+        NotificationCenter.default.post(name: .hideRevealedCards, object: nil)
         guard securitySettings.autoLockInterval != .never else { return }
         for slot in unlockedProtectedSlots { relock(slot: slot) }
     }
@@ -331,7 +371,7 @@ final class BoardViewModel {
         guard card.text != text else { return }
         var previous = CardRecord(card, slot: slot)
         previous.id = UUID()
-        archive.add([previous.makeCard()], slot: slot)
+        archive.add([previous.makeCard()], slot: slot, originalID: card.id)
         card.text = text
         if card.size.width < KanbanBoard.minimumCardWidth(for: text) {
             card.size = CardTemplate.matching(text).size
@@ -622,6 +662,7 @@ final class BoardViewModel {
     /// Необратимо — сама эта функция ничего не спрашивает, вызывающая
     /// сторона обязана получить согласие пользователя заранее.
     func clearActiveSpace() {
+        guard !isActiveSpaceLocked else { return }
         archive.add(cards, slot: activeSlot)
         withAnimation(.easeOut(duration: 0.18)) { cards = [] }
         saveImmediately()
@@ -747,7 +788,9 @@ final class BoardViewModel {
     /// правки не теряются. Результат сохраняется на диск, но не считается
     /// локальным изменением (трекер принимает его как уже синхронизированный),
     /// иначе он тут же ушёл бы обратно в iCloud.
-    func applyRemote(cards incoming: [CardRecord], deletedCardIDs: Set<UUID>, workspaces incomingWorkspaces: [WorkspaceRecord]) {
+    /// - Parameter keepLocks: первое включение синка — замки обеих досок остаются (BoardMerger).
+    func applyRemote(cards incoming: [CardRecord], deletedCardIDs: Set<UUID>, workspaces incomingWorkspaces: [WorkspaceRecord],
+                     keepLocks: Bool = false) {
         guard !incoming.isEmpty || !deletedCardIDs.isEmpty || !incomingWorkspaces.isEmpty else { return }
         // Сначала — несохранённые локальные правки (отложенное сохранение
         // текста): они должны получить свои *ModifiedAt и уйти в очередь
@@ -760,6 +803,10 @@ final class BoardViewModel {
         }
 
         var accepted: [(card: Card, slot: Int)] = []
+        // Замок оставлен вопреки более новой версии — его нужно вернуть и в iCloud.
+        var keptLocks = BoardChangeSet()
+        var protectedSlots = Set(workspaces.filter(\.isProtected).map(\.slot))
+        if keepLocks { protectedSlots.formUnion(incomingWorkspaces.filter(\.isProtected).map(\.slot)) }
         var touchedSlots = Set<Int>()
 
         for remote in incoming {
@@ -772,7 +819,9 @@ final class BoardViewModel {
             }
 
             let local = CardRecord(card, slot: slot)
-            var merged = BoardMerger.merge(local, remote)
+            var merged = BoardMerger.merge(local, remote, keepLocks: keepLocks)
+            if keepLocks { merged = BoardMerger.keepingSlot(of: local, in: merged, protectedSlots: protectedSlots) }
+            if merged.metaModifiedAt > max(local.metaModifiedAt, remote.metaModifiedAt) { keptLocks.savedCards.insert(card.id) }
             if card.id == editingCardID,
                merged.text != local.text {
                 deferredRemoteContent[card.id] = remote
@@ -804,7 +853,8 @@ final class BoardViewModel {
             var updated = workspaces
             for remote in incomingWorkspaces {
                 guard let index = updated.firstIndex(where: { $0.slot == remote.slot }) else { continue }
-                let merged = BoardMerger.merge(WorkspaceRecord(updated[index]), remote, keepProtection: false)
+                let merged = BoardMerger.merge(WorkspaceRecord(updated[index]), remote, keepProtection: keepLocks)
+                if merged.modifiedAt > max(updated[index].modifiedAt, remote.modifiedAt) { keptLocks.savedWorkspaces.insert(remote.slot) }
                 updated[index].name = merged.name
                 updated[index].isProtected = merged.isProtected
                 updated[index].modifiedAt = merged.modifiedAt
@@ -822,6 +872,7 @@ final class BoardViewModel {
         store.save(workspaces: workspaces, cardsByWorkspace: cardsByWorkspace)
         reindexSpotlight()
         changeTracker.accept(cards: accepted, deletedCards: deletedCardIDs, workspaces: acceptedWorkspaces)
+        if !keptLocks.isEmpty { onLocalChanges?(keptLocks) }
     }
 
     /// "Use iCloud" при первом включении синка: доска становится ровно

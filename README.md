@@ -11,8 +11,8 @@ open canvas, exactly where they make sense to you.
 - **Free-form canvas** — click and drag anywhere to create a card, move and resize it freely
 - **Markdown** — headings, bold, italic, underline, strikethrough, highlight, code, links, lists, task lists, quotes, code blocks and dividers; the formatting characters stay out of sight, and the cursor skips over them
 - **Color tags** — tag cards by color to organize at a glance, right from the keyboard with ⌃1–7
-- **Card privacy** — blur a card's contents (Spoiler) or hide it completely behind your passcode (Lock)
-- **Space Lock** — protect an entire Space with a passcode and Touch ID
+- **Card privacy** — blur a card's contents (Spoiler) or hide it until you confirm it's you (Lock)
+- **Space Lock** — protect an entire Space with a passcode and Touch ID. Locks hide cards inside Thoughts; they don't encrypt the files on your Mac
 - **Multiple Spaces** — separate boards for different parts of your life, switch instantly with ⌥1–9, or with ⌃⌥1–9 from any app
 - **Spotlight integration** — search your cards' text from anywhere on your Mac
 - **Quick Capture** — a global shortcut (⌃⌥N by default, customizable) opens a floating panel over any app; type, press Return, and the card lands in your active Space
