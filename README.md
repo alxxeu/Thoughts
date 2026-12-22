@@ -15,7 +15,7 @@ open canvas, exactly where they make sense to you.
 - **Space Lock** — protect an entire Space with a passcode and Touch ID
 - **Multiple Spaces** — separate boards for different parts of your life, switch instantly with ⌥1–9, or with ⌃⌥1–9 from any app
 - **Spotlight integration** — search your cards' text from anywhere on your Mac
-- **Quick Capture** — a global shortcut (⌃⌥⌘N by default, customizable) opens a floating panel over any app; type, press Return, and the card lands in your active Space
+- **Quick Capture** — a global shortcut (⌃⌥N by default, customizable) opens a floating panel over any app; type, press Return, and the card lands in your active Space
 - **Agents** — connect Claude, Cursor or any other agent that supports MCP, and let it read, create, edit, move and archive your cards. Off by default, and each new agent asks for your permission
 - **Customization** — pick the card font, text size and color, and add a subtle background pattern to the canvas
 - **iCloud sync** — optional, end-to-end encrypted sync of your Spaces and cards between your Macs
