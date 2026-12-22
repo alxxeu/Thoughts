@@ -258,6 +258,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DesktopSpaceBarPanel.shared.attach(viewModel: viewModel)
             QuickCaptureController.shared.start(viewModel: viewModel)
             CloudSyncEngine.shared.start(viewModel: viewModel)
+            AgentServer.shared.start(viewModel: viewModel)
+            KeychainSync.removeOldAIKeys()
             registerSpaceHotKeys(viewModel)
         }
         interactionMonitor = NSEvent.addLocalMonitorForEvents(

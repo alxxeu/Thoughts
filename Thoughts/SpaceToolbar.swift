@@ -1,13 +1,12 @@
 import SwiftUI
 
 /// Плашка Space над канвой: имя (с переименованием по клику), действия
-/// Ask AI / Tidy Cards / Clear Space и панель Ask AI по всему Space —
-/// результат ответа появляется новой карточкой на канве.
+/// Tidy Cards / Lock Space / Clear Space и плашки под ней.
 struct SpaceToolbar: View {
     var viewModel: BoardViewModel
     var canvasSize: CGSize
     var topInset: CGFloat
-    /// В Focus Mode плашка скрыта — открытая панель Ask AI закрывается,
+    /// В Focus Mode плашка скрыта — открытая панель Plugins закрывается,
     /// иначе она просто "вернулась" бы при выходе из фокуса.
     var isFocusModeActive: Bool
     /// Во время онбординга плашка What’s new ждёт.
@@ -22,12 +21,6 @@ struct SpaceToolbar: View {
     @State private var workspaceNameDraft = ""
     @FocusState private var isWorkspaceNameFieldFocused: Bool
 
-    // AI для всего Space — Ask AI под pill с названием. См. Thoughts/AI.
-    // Результат — новая карточка на канве.
-    @State private var isAskingSpaceAI = false
-    @State private var spaceAIQuestion = ""
-    @State private var isSpaceAIBusy = false
-    @State private var spaceAIErrorMessage: String?
     /// Название функции, над иконкой которой сейчас курсор — управляет
     /// мгновенной подсветкой самой иконки.
     @State private var hoveredToolbarLabel: String?
@@ -162,8 +155,7 @@ struct SpaceToolbar: View {
                 // ещё одной строкой вниз.
                 if !isEditingWorkspaceName, !isLocked {
                     let items = toolbarSettings.order.filter { ToolbarItem.available.contains($0) }.filter {
-                        ($0 != .askAI || viewModel.aiSettings.isEnabled)
-                            && (isEditingToolbar || !toolbarSettings.isHidden($0))
+                        isEditingToolbar || !toolbarSettings.isHidden($0)
                     }
                     if !items.isEmpty {
                         Rectangle()
@@ -216,9 +208,7 @@ struct SpaceToolbar: View {
             .overlay(alignment: .bottom) { spaceDots.offset(y: 12) }
             .offset(x: SpaceBarSwipe.resisted(swipeRaw))
 
-            if isAskingSpaceAI {
-                askAIPanel
-            } else if isShowingPluginsPanel {
+            if isShowingPluginsPanel {
                 pluginsPanel
             } else if let whatsNewNote, !isOnboardingActive, !isLocked {
                 whatsNewBanner(whatsNewNote)
@@ -227,23 +217,13 @@ struct SpaceToolbar: View {
                 updateBanner(version)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .clearTextSelection)) { _ in
-            // Клик по свободному холсту закрывает панель Ask AI, но
-            // только если в поле ещё ничего не напечатано — не хотим
-            // терять черновик вопроса случайным кликом мимо.
-            guard isAskingSpaceAI, spaceAIQuestion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            withAnimation(spaceAISpring) { isAskingSpaceAI = false }
-        }
         .onChange(of: isFocusModeActive) { _, active in
-            if active {
-                isAskingSpaceAI = false
-                isShowingPluginsPanel = false
-            }
+            if active { isShowingPluginsPanel = false }
         }
         .onReceive(NotificationCenter.default.publisher(for: .clearTextSelection)) { _ in
             // Клик по свободному холсту — конец правки капсулы и закрытие панели Plugins.
             if isEditingToolbar { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { isEditingToolbar = false } }
-            if isShowingPluginsPanel { withAnimation(spaceAISpring) { isShowingPluginsPanel = false } }
+            if isShowingPluginsPanel { withAnimation(panelSpring) { isShowingPluginsPanel = false } }
         }
         .onChange(of: viewModel.activeSlot) { _, _ in
             commitWorkspaceRename()
@@ -252,17 +232,9 @@ struct SpaceToolbar: View {
             guard !isLocked, !isFocusModeActive else { return }
             withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { isEditingToolbar.toggle() }
         }
-        .alert("AI Error", isPresented: Binding(
-            get: { spaceAIErrorMessage != nil },
-            set: { if !$0 { spaceAIErrorMessage = nil } }
-        )) {
-            Button("OK") { spaceAIErrorMessage = nil }
-        } message: {
-            Text(spaceAIErrorMessage ?? "")
-        }
     }
 
-    private var spaceAISpring: Animation { .spring(response: 0.4, dampingFraction: 0.76) }
+    private var panelSpring: Animation { .spring(response: 0.4, dampingFraction: 0.76) }
 
     // MARK: - Иконки капсулы
 
@@ -270,25 +242,6 @@ struct SpaceToolbar: View {
     @ViewBuilder
     private func toolbarIcon(_ item: ToolbarItem) -> some View {
         switch item {
-        case .askAI:
-            // Развёрнутая на 45° звёздочка читается как крестик —
-            // понятная подсказка "нажми ещё раз, чтобы закрыть".
-            toolbarButton("Ask AI", icon: item.symbol, isActive: isAskingSpaceAI, rotation: isAskingSpaceAI ? 45 : 0) {
-                // Если в этот момент печатали в какой-то карточке,
-                // её текстовое поле удерживает first responder —
-                // панель Ask AI должна явно получить его, а не
-                // соревноваться за фокус в тот же момент.
-                NSApp.keyWindow?.makeFirstResponder(nil)
-                withAnimation(spaceAISpring) {
-                    isShowingPluginsPanel = false
-                    isAskingSpaceAI.toggle()
-                }
-                if isAskingSpaceAI {
-                    TipsState.shared.offer(.askAI)
-                } else {
-                    TipsState.shared.noteAction(for: .askAI)
-                }
-            }
         case .tidyCards:
             toolbarButton("Tidy Cards", icon: item.symbol) {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
@@ -313,8 +266,7 @@ struct SpaceToolbar: View {
         case .plugins:
             toolbarButton("Plugins", icon: item.symbol, isActive: isShowingPluginsPanel) {
                 NSApp.keyWindow?.makeFirstResponder(nil)
-                withAnimation(spaceAISpring) {
-                    isAskingSpaceAI = false
+                withAnimation(panelSpring) {
                     isShowingPluginsPanel.toggle()
                 }
             }
@@ -362,9 +314,7 @@ struct SpaceToolbar: View {
 
     /// Иконки в режиме правки, в текущем порядке.
     private var editRow: [ToolbarItem] {
-        toolbarSettings.order.filter {
-            ToolbarItem.available.contains($0) && ($0 != .askAI || viewModel.aiSettings.isEnabled)
-        }
+        toolbarSettings.order.filter { ToolbarItem.available.contains($0) }
     }
 
     /// Куда встанет перетаскиваемая иконка, если отпустить сейчас.
@@ -428,7 +378,6 @@ struct SpaceToolbar: View {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
             toolbarSettings.setHidden(item, !isHidden)
             if item == .plugins, !isHidden { isShowingPluginsPanel = false }
-            if item == .askAI, !isHidden { isAskingSpaceAI = false }
         }
     }
 
@@ -483,7 +432,7 @@ struct SpaceToolbar: View {
                 }
             }
             Button {
-                withAnimation(spaceAISpring) { isShowingPluginsPanel = false }
+                withAnimation(panelSpring) { isShowingPluginsPanel = false }
                 SettingsNavigation.shared.open(.plugins)
             } label: {
                 HStack(spacing: 6) {
@@ -511,7 +460,7 @@ struct SpaceToolbar: View {
         )
         .transition(
             .asymmetric(
-                insertion: .scale(scale: 0.5, anchor: .top).combined(with: .opacity).animation(spaceAISpring),
+                insertion: .scale(scale: 0.5, anchor: .top).combined(with: .opacity).animation(panelSpring),
                 removal: .scale(scale: 0.5, anchor: .top).combined(with: .opacity).animation(.easeIn(duration: 0.15))
             )
         )
@@ -637,8 +586,8 @@ struct SpaceToolbar: View {
             x: max(0, (canvasSize.width - size.width) / 2),
             y: max(0, (canvasSize.height - size.height) / 2)
         )
-        withAnimation(spaceAISpring) {
-            // Свечение по краям, как у карточки ответа AI, — до первого касания.
+        withAnimation(panelSpring) {
+            // Свечение по краям, как у карточки от агента, — до первого касания.
             let card = viewModel.addCard(at: origin, size: size, text: WhatsNew.cardText(for: note))
             viewModel.aiHighlightedCardIDs.insert(card.id)
             whatsNewNote = nil
@@ -652,105 +601,6 @@ struct SpaceToolbar: View {
             try? await Task.sleep(for: .seconds(3))
             withAnimation(.easeIn(duration: 0.25)) { whatsNewNote = nil }
         }
-    }
-
-    /// Раскрывается/закрывается через insertion/removal с масштабом от
-    /// верхнего края и пружиной на входе. В левом нижнем углу поля — выбор провайдера
-    /// (AIProviderMenu), как во всех панелях Ask AI; если выбранный
-    /// недоступен, вместо поля — AIUnavailableNotice.
-    private var askAIPanel: some View {
-        Group {
-            if viewModel.aiSettings.hasKey(for: viewModel.aiSettings.selectedProvider) {
-                spaceAIPrompt
-            } else {
-                AIUnavailableNotice(showsProviderMenu: true)
-                    .frame(height: 130)
-            }
-        }
-        .padding(6)
-        .frame(width: 300)
-        .background(
-            CardSurfaceBackground(
-                cornerRadius: 16,
-                usesGlassEffect: false,
-                tintOpacity: 0.15,
-                materialStyle: .thickMaterial,
-                lightMaterialStyle: .ultraThinMaterial,
-                lightTintOpacity: 0.2
-            )
-        )
-        .transition(
-            .asymmetric(
-                insertion: .scale(scale: 0.5, anchor: .top).combined(with: .opacity)
-                    .animation(spaceAISpring),
-                removal: .scale(scale: 0.5, anchor: .top).combined(with: .opacity)
-                    .animation(.easeIn(duration: 0.15))
-            )
-        )
-    }
-
-    private var spaceAIPrompt: some View {
-        AIPromptField(
-            text: $spaceAIQuestion,
-            placeholder: "Ask about your project\u{2026}",
-            shouldFocus: isAskingSpaceAI,
-            isBusy: isSpaceAIBusy,
-            height: 130,
-            onSend: askSpaceAI
-        )
-        .frame(maxWidth: .infinity)
-        .onExitCommand {
-            withAnimation(spaceAISpring) { isAskingSpaceAI = false }
-            spaceAIQuestion = ""
-        }
-    }
-
-    private func spaceAIContextText() -> String {
-        viewModel.cards
-            .filter { $0.privacyMode == .none && !$0.text.isEmpty }
-            .map { "<note>\n\($0.text)\n</note>" }
-            .joined(separator: "\n")
-    }
-
-    private func askSpaceAI() {
-        let question = spaceAIQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty, !isSpaceAIBusy else { return }
-        let context = spaceAIContextText()
-        // Ответ — в тот Space, где спросили, даже если пока ждали, переключились.
-        let slot = viewModel.activeSlot
-        isSpaceAIBusy = true
-        Task {
-            do {
-                let result = try await AITextServiceFactory.ask(
-                    question,
-                    context: context,
-                    contextLabel: "Notes",
-                    questionLabel: "Question",
-                    systemPrompt: AISpaceAction.askSystemPrompt
-                )
-                insertAIResultCard(result, slot: slot)
-                spaceAIQuestion = ""
-                withAnimation(spaceAISpring) { isAskingSpaceAI = false }
-                isSpaceAIBusy = false
-            } catch {
-                spaceAIErrorMessage = error.localizedDescription
-                isSpaceAIBusy = false
-            }
-        }
-    }
-
-    /// Не выставляет newlyCreatedCardID — та карточка сразу получает фокус
-    /// текстового ввода (.focusNewCard), что фактически "активирует" её и
-    /// сразу же снимало бы постоянную AI-подсветку (см. aiHighlightedCardIDs
-    /// и CardView) прежде, чем пользователь вообще успеет её заметить.
-    private func insertAIResultCard(_ text: String, slot: Int) {
-        let size = CGSize(width: 280, height: 220)
-        let origin = CGPoint(
-            x: max(0, (canvasSize.width - size.width) / 2),
-            y: max(0, (canvasSize.height - size.height) / 2)
-        )
-        let card = viewModel.addCard(at: origin, size: size, slot: slot, text: text, isAIGenerated: true)
-        viewModel.aiHighlightedCardIDs.insert(card.id)
     }
 
     /// Не просто `hoveredToolbarLabel = inside ? label : nil` — если курсор
@@ -787,7 +637,6 @@ struct SpaceToolbar: View {
         _ label: String,
         icon: String,
         isActive: Bool = false,
-        rotation: Double = 0,
         action: @escaping () -> Void
     ) -> some View {
         Button {
@@ -795,7 +644,6 @@ struct SpaceToolbar: View {
             action()
         } label: {
             Image(systemName: icon)
-                .rotationEffect(.degrees(rotation))
         }
         .buttonStyle(.plain)
         .foregroundStyle(ink.opacity(isActive || hoveredToolbarLabel == label ? 1 : 0.85))

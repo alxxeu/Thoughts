@@ -45,9 +45,13 @@ struct WhatsNewTests {
         #expect(board.columns.map { $0.items.count } == [2, 1])
     }
 
-    @Test func currentReleaseCardHasTheSurveyLink() throws {
-        let note = ReleaseNotes.all.first
-        #expect(note?.version == "1.6")
+    @Test func currentReleaseHasANote() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        #expect(ReleaseNotes.all.first?.version == version)
+    }
+
+    @Test func surveyCardHasTheLink() throws {
+        let note = ReleaseNotes.all.first { $0.version == "1.6" }
         #expect(note?.board == nil)
         #expect(note?.sections.map(\.title) == ["Note", "New", "Improved", "Fixed"])
         // Опрос — ссылкой Markdown на двух языках, в карточке она кликабельна.

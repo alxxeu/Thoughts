@@ -43,7 +43,7 @@ struct TipsTests {
         let state = makeState()
         var clock = Date(timeIntervalSince1970: 1_000)
         state.now = { clock }
-        state.offer(.askAI)
+        state.offer(.spaceSwitch)
         state.dismissToast()
         state.offer(.focusMode)
         #expect(state.currentToast == nil)

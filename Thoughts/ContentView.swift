@@ -403,8 +403,7 @@ struct ContentView: View {
                         onEdgeHintsChange: { edgeHints = $0 }
                     )
                     .frame(width: displaySize.width, height: displaySize.height, alignment: .topLeading)
-                    // Подсказка над карточкой — снизу кнопка Ask AI и её
-                    // панель (см. CardView). Привязка к НИЖНЕМУ краю со
+                    // Подсказка над карточкой. Привязка к НИЖНЕМУ краю со
                     // сдвигом на высоту карточки — не зависит от высоты подписи.
                     .overlay(alignment: .bottom) {
                         if isFocused && focusExitHint.isVisible {

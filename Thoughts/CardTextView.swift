@@ -392,67 +392,23 @@ private final class CardNSTextView: NSTextView {
         return result
     }
 
-    /// Выделение до правого клика: сам правый клик по тексту выделяет слово
-    /// под курсором, и без этого "Ask AI" почти всегда спрашивал бы про одно
-    /// слово. Не было своего выделения — вопрос про всю карточку.
-    private var selectionBeforeContextMenu: NSRange?
-    private var contextMenuPoint: NSPoint = .zero
-
-    override func rightMouseDown(with event: NSEvent) {
-        selectionBeforeContextMenu = selectedRange()
-        super.rightMouseDown(with: event)
-    }
-
-    /// Пункт "Ask AI" — сразу под системным "Ask Siri" (macOS 27+), а где
+    /// Меню Format — сразу под системным "Ask Siri" (macOS 27+), а где
     /// его нет — первым пунктом с разделителем. Стандартное меню
     /// NSTextView (Cut/Copy/Paste/Spelling…) при этом не трогается.
     override func menu(for event: NSEvent) -> NSMenu? {
-        if selectionBeforeContextMenu == nil {
-            selectionBeforeContextMenu = selectedRange()
-        }
-        contextMenuPoint = convert(event.locationInWindow, from: nil)
         guard let menu = super.menu(for: event) else { return nil }
-
-        let item = NSMenuItem(title: "Ask AI", action: #selector(askAI(_:)), keyEquivalent: "")
-        item.target = self
-        item.image = NSImage(systemSymbolName: "sparkle", accessibilityDescription: nil)
-
         let format = FormatCommand.contextMenuItem(target: self)
 
         // "Siri" — имя бренда, в локализациях не переводится. Сразу под Ask
         // Siri macOS 27 не рисует иконку пункта — так и задумано, не
         // переставляем.
         if let siriIndex = menu.items.firstIndex(where: { $0.title.contains("Siri") }) {
-            menu.insertItem(item, at: siriIndex + 1)
-            menu.insertItem(format, at: siriIndex + 2)
+            menu.insertItem(format, at: siriIndex + 1)
         } else {
-            menu.insertItem(item, at: 0)
-            menu.insertItem(format, at: 1)
-            menu.insertItem(.separator(), at: 2)
+            menu.insertItem(format, at: 0)
+            menu.insertItem(.separator(), at: 1)
         }
-        // AI выключен в Settings → AI — пункта нет.
-        if !AISettings.shared.isEnabled { menu.removeItem(item) }
         return menu
-    }
-
-    @objc private func askAI(_ sender: NSMenuItem) {
-        let before = selectionBeforeContextMenu ?? NSRange(location: 0, length: 0)
-        selectionBeforeContextMenu = nil
-        let range = before.length > 0 ? before : NSRange(location: 0, length: 0)
-        AskAIPopoverController.show(for: self, range: range, anchor: anchorRect(for: range))
-    }
-
-    /// Куда привязать popover: к видимой части выделения, иначе — к месту
-    /// правого клика.
-    private func anchorRect(for range: NSRange) -> NSRect {
-        let clickRect = NSRect(x: contextMenuPoint.x, y: contextMenuPoint.y, width: 1, height: 1)
-        guard range.length > 0, let layoutManager, let textContainer else { return clickRect }
-        let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-        var rect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
-        rect.origin.x += textContainerOrigin.x
-        rect.origin.y += textContainerOrigin.y
-        let visible = rect.intersection(visibleRect)
-        return visible.isEmpty ? clickRect : visible
     }
 
     private static func clampSelectionRange(_ range: NSRange, in textView: NSTextView, from old: Int) -> NSRange {
@@ -735,7 +691,7 @@ struct CardTextView: NSViewRepresentable {
         var lastTypography: CardTypography?
         weak var textView: NSTextView?
         /// Своя история отмен у каждой карточки: общий менеджер окна делили
-        /// все карточки и поля Ask AI — ⌘Z «проваливался» в чужую историю,
+        /// все карточки и поля ввода — ⌘Z «проваливался» в чужую историю,
         /// применял её к чужому тексту и ломался во всём окне.
         let undoManager = UndoManager()
 

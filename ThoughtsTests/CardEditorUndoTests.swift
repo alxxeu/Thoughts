@@ -80,9 +80,9 @@ struct CardEditorUndoTests {
         let card = Harness()
         card.type("card text")
 
-        // Поле Ask AI в том же окне — со своим координатором.
+        // Другое поле ввода в том же окне — со своим координатором.
         let prompt = NSTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 50))
-        let promptCoordinator = AIPromptTextView(text: .constant(""), shouldFocus: true, onSend: {}).makeCoordinator()
+        let promptCoordinator = PromptTextView(text: .constant(""), shouldFocus: true, onSend: {}).makeCoordinator()
         prompt.allowsUndo = true
         prompt.delegate = promptCoordinator
         card.textView.addSubview(prompt)

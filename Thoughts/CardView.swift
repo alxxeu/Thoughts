@@ -47,7 +47,7 @@ struct CardView: View {
     @State private var focusTipHint = HintTimer()
     /// Подсказка про колонки — один раз, сразу после создания карточки из шаблона.
     @State private var boardTipHint = HintTimer()
-    // Одноразовая анимация появления карточки из Ask AI/Summarize —
+    // Одноразовая анимация появления карточки агента —
     // "выскакивает" из-под нотча к своей итоговой позиции. См.
     // triggerAIPopInAnimationIfNeeded().
     @State private var aiPopInOffset: CGSize = .zero
@@ -691,11 +691,11 @@ struct CardView: View {
         relockTask = nil
     }
 
-    // MARK: - AI actions (см. Thoughts/AI)
+    // MARK: - Карточки агентов (см. Thoughts/Agents)
 
-    /// Играется один раз при появлении карточки, созданной Ask AI/Summarize
+    /// Играется один раз при появлении карточки, созданной агентом
     /// (см. aiHighlightedCardIDs) — стартует из точки под нотчем (там же,
-    /// где сама панель Ask AI) и с уменьшенным масштабом, затем пружинно
+    /// где плашка Space) и с уменьшенным масштабом, затем пружинно
     /// анимируется к настоящей позиции/масштабу карточки.
     private func triggerAIPopInAnimationIfNeeded() {
         guard viewModel.aiHighlightedCardIDs.contains(card.id) else { return }

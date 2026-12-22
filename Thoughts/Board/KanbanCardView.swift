@@ -4,7 +4,7 @@ import SwiftUI
 /// кнопками ×/≡ и «+» (см. KanbanBoard). Заменяет текстовый редактор, пока
 /// текст карточки начинается с метки `::: board`. Источник истины — текст
 /// карточки: каждая правка сразу пишется в него, внешние изменения (синк,
-/// Ask AI, ⌘Z) перерисовывают виджет.
+/// агент, ⌘Z) перерисовывают виджет.
 struct KanbanCardView: View {
     @Binding var text: String
     @Binding var isFocused: Bool
@@ -159,7 +159,7 @@ struct KanbanCardView: View {
         }
         .onHover { isCardHovered = $0 }
         .onChange(of: text) { _, newText in
-            // Текст поменяли снаружи (синк, Ask AI, импорт) — перечитать.
+            // Текст поменяли снаружи (синк, агент, импорт) — перечитать.
             guard newText != cache.lastText, let parsed = KanbanBoard.parse(newText) else { return }
             cache.lastText = newText
             board = parsed

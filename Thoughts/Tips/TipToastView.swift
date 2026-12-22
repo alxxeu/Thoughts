@@ -36,13 +36,11 @@ struct TipToastView: View {
         case .spaceSwitch:
             return "Switch Spaces with \u{2325}1\u{2013}9 or \u{2325}\u{2190} \u{2325}\u{2192}. Hold \u{2325} and press Tab to see all of them."
         case .spaceBar:
-            return "The bar at the top is your Space: click its name to rename it. The icons next to it ask AI about the Space, tidy the cards, clear the Space, or lock it with a passcode \u{2014} hover the bar and click the gear to hide icons or change their order."
+            return "The bar at the top is your Space: click its name to rename it. The icons next to it tidy the cards, clear the Space, or lock it with a passcode \u{2014} hover the bar and click the gear to hide icons or change their order."
         case .spaceLock:
             return "Keep a Space private: turn on a passcode in Settings \u{2192} Security, then press \u{2318}L to lock the whole Space."
         case .focusMode:
             return "Long card? Press \u{2318}F or pinch out on it to focus: everything else fades away so you can write without distractions. Esc, \u{2318}F again, the arrow in the corner or a click outside brings the board back."
-        case .askAI:
-            return "Ask anything about this Space \u{2014} the answer arrives as a new card. Choose the AI provider in Settings \u{2192} AI."
         case .tagColors:
             return ""
         }
@@ -54,7 +52,6 @@ struct TipToastView: View {
         case .spaceBar: return "capsule"
         case .spaceLock: return "lock.shield"
         case .focusMode: return "scope"
-        case .askAI: return "sparkle"
         case .tagColors: return "circle.fill"
         }
     }

@@ -7,7 +7,7 @@ enum Tip: String, CaseIterable {
     /// Цепочка в меню тега: цвета → Spoiler/Lock карточки.
     case tagColors
     /// Перенос/ресайз и создание карточки учит онбординг — отдельной подсказки нет.
-    case spaceSwitch, spaceBar, spaceLock, focusMode, askAI
+    case spaceSwitch, spaceBar, spaceLock, focusMode
 }
 
 /// Что из обучения уже показано — UserDefaults (у каждого Mac своё).

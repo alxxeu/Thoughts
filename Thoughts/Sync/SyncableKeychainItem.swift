@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Строка в Keychain (passcode Space Lock, API-ключ), которая при
+/// Строка в Keychain (passcode Space Lock), которая при
 /// включённом синке с iCloud живёт ещё и в iCloud Keychain — там она
 /// шифруется end-to-end и доезжает до других Mac пользователя.
 ///

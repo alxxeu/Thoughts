@@ -92,7 +92,7 @@ struct SettingsView: View {
         case .appearance: AppearanceSettingsTab(settings: viewModel.appearanceSettings)
         case .security: SecuritySettingsTab(viewModel: viewModel)
         case .shortcuts: ShortcutsSettingsTab()
-        case .ai: AISettingsTab()
+        case .agents: AgentsSettingsTab()
         case .plugins: PluginsSettingsTab()
         case .archive: ArchiveSettingsTab(viewModel: viewModel)
         case .about: aboutTab
@@ -105,7 +105,7 @@ struct SettingsView: View {
         case .appearance: return "Appearance"
         case .security: return "Security"
         case .shortcuts: return "Shortcuts"
-        case .ai: return "AI"
+        case .agents: return "Agents"
         case .plugins: return "Plugins"
         case .archive: return "Archive"
         case .about: return "About"
@@ -118,7 +118,7 @@ struct SettingsView: View {
         case .appearance: return "paintbrush.fill"
         case .security: return "shield.lefthalf.filled"
         case .shortcuts: return "command.square.fill"
-        case .ai: return symbol("sparkles.2", fallback: "sparkles")
+        case .agents: return symbol("sparkles.2", fallback: "sparkles")
         case .plugins: return "puzzlepiece.extension.fill"
         case .archive: return "archivebox.fill"
         case .about: return symbol("info.app.fill", fallback: "info.circle.fill")

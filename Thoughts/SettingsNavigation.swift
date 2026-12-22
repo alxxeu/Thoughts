@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Открывает окно Settings сразу на нужной вкладке из любого места
-/// приложения (напр. "AI Settings…" в панелях Ask AI).
+/// приложения (напр. "Open Security" в подсказке).
 ///
 /// Settings — обычная сцена Window (как у Thaw), открывается через
 /// openWindow(id:). Действие берётся из главного окна (ContentView кладёт
@@ -13,7 +13,7 @@ final class SettingsNavigation {
     static let windowID = "settings"
 
     enum Tab: Hashable, CaseIterable {
-        case general, appearance, security, shortcuts, ai, plugins, archive, about
+        case general, appearance, security, shortcuts, agents, plugins, archive, about
 
         /// Вкладки в сайдбаре: Plugins — только в сборке с флагом PLUGINS
         /// (плагины отложены, код остаётся; включить — Active Compilation Conditions).

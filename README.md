@@ -16,7 +16,7 @@ open canvas, exactly where they make sense to you.
 - **Multiple Spaces** — separate boards for different parts of your life, switch instantly with ⌥1–9, or with ⌃⌥1–9 from any app
 - **Spotlight integration** — search your cards' text from anywhere on your Mac
 - **Quick Capture** — a global shortcut (⌃⌥⌘N by default, customizable) opens a floating panel over any app; type, press Return, and the card lands in your active Space
-- **Ask AI** — ask about a card, a selection or a whole Space: right-click any text and choose Ask AI, then replace, insert or copy the answer. Works with Apple Intelligence on-device, or ChatGPT and Claude with your own API key
+- **Agents** — connect Claude, Cursor or any other agent that supports MCP, and let it read, create, edit, move and archive your cards. Off by default, and each new agent asks for your permission
 - **Customization** — pick the card font, text size and color, and add a subtle background pattern to the canvas
 - **iCloud sync** — optional, end-to-end encrypted sync of your Spaces and cards between your Macs
 - **Backup & export** — full backups, optionally password-protected
@@ -34,18 +34,15 @@ open canvas, exactly where they make sense to you.
 
 Install one or the other, not both.
 
-## What's new in 1.6
+## What's new in 1.7
 
-Help us make Thoughts better for you: [take a short survey](https://forms.gle/pqE6YdoqaB8SZjZKA),
-four questions in English or Russian.
-
-Your cards now stay on the wallpaper of every desktop, and the first iCloud
-sync of a large board is much faster. See the
-[release notes](https://github.com/alxxeu/Thoughts/releases/tag/v1.6).
+Connect your own AI agent to Thoughts over MCP: Settings → Agents has the
+ready-made command and config. Ask AI, API keys and Apple Intelligence are
+gone — your agent does that job now.
 
 ## Plugins
 
-Community plugins — fonts, colors, canvas patterns, themes, AI actions and
+Community plugins — fonts, colors, canvas patterns, themes and
 card templates — are being designed. See the draft spec in
 [thoughts-plugins](https://github.com/alxxeu/thoughts-plugins); feedback is welcome.
 
@@ -54,9 +51,9 @@ card templates — are being designed. See the draft spec in
 All data is stored locally in the app's own sandboxed container on your
 Mac. There is no account and no server: the developer never receives your
 content. Optional iCloud sync stores your Spaces and cards in *your own*
-iCloud account, end-to-end encrypted. Ask AI with Apple Intelligence runs
-on your Mac; with ChatGPT or Claude, the text you ask about goes straight
-from your Mac to that provider using your own API key. Details are in the
+iCloud account, end-to-end encrypted. If you turn on agents, an agent you
+connect can read your cards, and what it reads goes to its AI provider;
+protected Spaces and private cards stay hidden from it. Details are in the
 [privacy policy](docs/privacy.html). The source code in this repository
 is published so anyone can verify that for themselves.
 

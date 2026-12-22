@@ -1,6 +1,7 @@
 import AppKit
+import Security
 
-/// Passcode Space Lock и AI-ключи через iCloud Keychain — сверка при
+/// Passcode Space Lock через iCloud Keychain — сверка при
 /// включении синка и при каждом запуске с включённым синком (значение
 /// могли поменять на другом Mac). Само хранение — SyncableKeychainItem.
 enum KeychainSync {
@@ -11,11 +12,6 @@ enum KeychainSync {
             SecuritySettings.shared.isPasscodeEnabled = true
         }
 
-        for provider in AIProviderKind.allCases where provider.needsAPIKey {
-            AIKeyStore.item(for: provider).reconcile(uploadLocal: uploadLocal)
-        }
-        AISettings.shared.refreshKeyState()
-
         if showNotices, passcode == .adoptedFromICloud(replacedDifferentValue: true) {
             let alert = NSAlert()
             alert.messageText = "Space Lock passcode updated"
@@ -23,5 +19,22 @@ enum KeychainSync {
             alert.addButton(withTitle: "OK")
             alert.runModal()
         }
+    }
+
+    /// API-ключи встроенного AI (до 1.7) больше не нужны — стираем копии на этом Mac.
+    /// Копии в iCloud Keychain остаются: удаление ушло бы на все устройства, а ими ещё
+    /// пользуется Thoughts для iPhone. Не в Debug: ключи общие с установленной версией.
+    static func removeOldAIKeys() {
+        #if !DEBUG
+        DispatchQueue.global(qos: .utility).async {
+            for account in ["openAI", "anthropic", "gemini", "openRouter", "groq", "mistral"] {
+                SecItemDelete([
+                    kSecClass as String: kSecClassGenericPassword,
+                    kSecAttrService as String: "com.alxeu.Thoughts.aikeys",
+                    kSecAttrAccount as String: account
+                ] as CFDictionary)
+            }
+        }
+        #endif
     }
 }

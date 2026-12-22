@@ -19,7 +19,6 @@ final class BoardViewModel {
     let securitySettings = SecuritySettings.shared
     let appearanceSettings = AppearanceSettings.shared
     let desktopOverlay = DesktopOverlaySettings.shared
-    let aiSettings = AISettings.shared
 
     /// Слоты защищённых (Workspace.isProtected == true) Space, прошедшие
     /// аутентификацию в ЭТОЙ сессии. Runtime-only, никогда не персистится:
@@ -30,7 +29,7 @@ final class BoardViewModel {
     private var unlockedProtectedSlots: Set<Int> = []
     private var idleLockTasks: [Int: Task<Void, Never>] = [:]
 
-    /// Карточки, созданные Ask AI/Summarize, которые ещё не были
+    /// Карточки, созданные агентами (и What’s new), которые ещё не были
     /// "активированы" явным кликом — см. CardView. Runtime-only, как
     /// unlockedProtectedSlots выше: не персистится и не переживает
     /// перезапуск приложения, но это ОК — постоянная подсветка нужна
@@ -64,7 +63,7 @@ final class BoardViewModel {
         activeWorkspace?.name ?? Workspace.defaultName(forSlot: activeSlot)
     }
 
-    private let store = BoardStore.shared
+    private let store: BoardStore
     private var saveTask: Task<Void, Never>?
     /// См. BoardChangeTracker. Не наблюдается: это служебное состояние, не UI.
     @ObservationIgnored private var changeTracker: BoardChangeTracker!
@@ -106,7 +105,10 @@ final class BoardViewModel {
         return max(screen.safeAreaInsets.top, screen.frame.maxY - screen.visibleFrame.maxY)
     }
 
-    init() {
+    /// Своё хранилище и архив передают только тесты.
+    init(store: BoardStore = .shared, archive: CardArchive = CardArchive()) {
+        self.store = store
+        self.archive = archive
         let loaded = store.load()
         workspaces = loaded.workspaces
         cardsByWorkspace = Self.normalizedZOrder(loaded.cardsByWorkspace)
@@ -278,13 +280,46 @@ final class BoardViewModel {
     func addQuickCaptureCard(text: String, slot: Int? = nil) -> Card {
         let targetSlot = slot ?? activeSlot
         let size = Self.quickCaptureCardSize
+        // Чек-листы — в стандартный `- [ ] `, как при наборе в карточке.
+        return addCard(at: freeOrigin(size: size, slot: targetSlot), size: size, slot: targetSlot,
+                       text: MarkdownFormatting.standardizingTaskMarkers(text, atLineStart: true))
+    }
+
+    /// Первое свободное место в Space — для карточек, которые появляются не из-под курсора.
+    private func freeOrigin(size: CGSize, slot: Int) -> CGPoint {
         let topInset = desktopOverlay.isEnabled ? Self.desktopOverlayTopInset : Self.topCreationLimit
         let canvasSize = lastCanvasSize == .zero
             ? (NSScreen.main?.visibleFrame.size ?? CGSize(width: 900, height: 600))
             : lastCanvasSize
-        let origin = Self.firstFreeOrigin(size: size, among: cardsByWorkspace[targetSlot] ?? [], canvasSize: canvasSize, topInset: topInset)
-        // Чек-листы — в стандартный `- [ ] `, как при наборе в карточке.
-        return addCard(at: origin, size: size, slot: targetSlot, text: MarkdownFormatting.standardizingTaskMarkers(text, atLineStart: true))
+        return Self.firstFreeOrigin(size: size, among: cardsByWorkspace[slot] ?? [], canvasSize: canvasSize, topInset: topInset)
+    }
+
+    // MARK: - Правки агентов (см. AgentTools)
+
+    @discardableResult
+    func addAgentCard(text: String, slot: Int) -> Card {
+        let size = CGSize(width: Self.snap(280), height: Self.snap(220))
+        let card = addCard(at: freeOrigin(size: size, slot: slot), size: size, slot: slot, text: text, isAIGenerated: true)
+        aiHighlightedCardIDs.insert(card.id)
+        return card
+    }
+
+    /// Прежний текст — в архив копией с новым id: сама карточка остаётся на доске.
+    func replaceText(of card: Card, with text: String, slot: Int) {
+        guard card.text != text else { return }
+        var previous = CardRecord(card, slot: slot)
+        previous.id = UUID()
+        archive.add([previous.makeCard()], slot: slot)
+        card.text = text
+        saveImmediately()
+    }
+
+    func moveCard(_ card: Card, from: Int, to: Int) {
+        card.position = freeOrigin(size: card.size, slot: to)
+        card.raisedAt = Date()
+        cardsByWorkspace[from]?.removeAll { $0.id == card.id }
+        cardsByWorkspace[to, default: []].append(card)
+        saveImmediately()
     }
 
     /// Обходит канву рядами сверху-вниз, слева-направо с шагом
@@ -316,14 +351,16 @@ final class BoardViewModel {
     }
 
     /// Архив удалённых карточек (30 дней) — см. CardArchive.
-    @ObservationIgnored let archive = CardArchive()
+    @ObservationIgnored let archive: CardArchive
 
     /// `toArchive: false` — служебное удаление (например, карточка курса при «Назад» в онбординге).
-    func deleteCard(_ card: Card, toArchive: Bool = true) {
-        if toArchive { archive.add([card], slot: activeSlot) }
+    /// `slot` nil — активный Space.
+    func deleteCard(_ card: Card, slot: Int? = nil, toArchive: Bool = true) {
+        let slot = slot ?? activeSlot
+        if toArchive { archive.add([card], slot: slot) }
         // Явная анимация: переход исчезновения у CardView короткий, без неё он терялся при любой задержке кадра.
         withAnimation(.easeOut(duration: 0.18)) {
-            cards.removeAll { $0.id == card.id }
+            cardsByWorkspace[slot]?.removeAll { $0.id == card.id }
         }
         saveImmediately()
     }
@@ -804,7 +841,7 @@ final class BoardViewModel {
     }
 
     private func reindexSpotlight() {
-        guard !DemoMode.isActive else { return }
+        guard !DemoMode.isActive, store === BoardStore.shared else { return }
         // Space Lock — как и per-card Spoiler/Lock — не должен утекать через
         // системный поиск: карточки любого Space с isProtected == true
         // целиком исключаются из индекса, независимо от того, разблокирован
