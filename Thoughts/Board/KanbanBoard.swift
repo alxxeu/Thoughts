@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Карточка-виджет «канбан»: колонки с плитками-пунктами. Хранится обычным
@@ -94,6 +95,14 @@ struct KanbanBoard: Equatable {
             }
             return lines.joined(separator: "\n")
         }.joined(separator: "\n\n")
+    }
+
+    /// Уже этого карточка быть не может: колонки не сжимаются меньше 80 pt (см. KanbanCardView)
+    /// и вылезли бы за неё. Не канбан — обычный минимум.
+    static func minimumCardWidth(for text: String) -> CGFloat {
+        guard let board = parse(text) else { return BoardViewModel.minCardSize }
+        let step = BoardViewModel.cardSizeStep, gap = BoardViewModel.cardGap
+        return ((CGFloat(board.columns.count) * 80 + 20 + gap) / step).rounded(.up) * step - gap
     }
 
     // MARK: - Правки

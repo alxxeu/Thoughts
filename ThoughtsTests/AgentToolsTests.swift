@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import Thoughts
@@ -169,5 +170,53 @@ struct AgentToolsTests {
         let reply = try #require(AgentTools(viewModel: board, refusal: "Not allowed").reply(to: request))
         let text = String(decoding: reply, as: UTF8.self)
         #expect(text.contains("Not allowed") && !text.contains("Note"))
+    }
+
+    private let kanban = "::: board\n## Plan\n- One\n- Two\n||\n## Doing\n- Three\n||\n## Ready\n- Four\n||\n## Done\n- [x] Five"
+
+    @Test func agentCardsUseTemplateSizesAndFreeSpots() throws {
+        let board = makeBoard()
+        board.lastCanvasSize = CGSize(width: 1800, height: 1100)
+        let long = String(repeating: "Some longer sentence about the project. ", count: 60)
+        for text in [kanban, "Buy tea", long, kanban] {
+            #expect(try !call(board, "create_card", ["text": text, "space": 2]).isError)
+        }
+        let cards = board.cards(inSlot: 2)
+        #expect(cards.map(\.size) == [CardTemplate.all[3].size, CardTemplate.blank.size, CardTemplate.blank.size, CardTemplate.all[3].size])
+        for card in cards {
+            for other in cards where other.id != card.id {
+                let area = CGRect(origin: card.position, size: card.size).insetBy(dx: -15, dy: -15)
+                #expect(!area.intersects(CGRect(origin: other.position, size: other.size)))
+            }
+        }
+        // Больше четырёх колонок своего шаблона не имеют, но и 10 не вылезают за карточку.
+        let wide = "::: board" + String(repeating: "\n||", count: 9)
+        #expect(CardTemplate.matching(wide).size.width >= KanbanBoard.minimumCardWidth(for: wide))
+    }
+
+    @Test func cardLandsInTheRequestedSpaceEvenWhenItIsFull() throws {
+        let board = makeBoard()
+        board.lastCanvasSize = CGSize(width: 900, height: 500)
+        for _ in 0..<3 {
+            #expect(try !call(board, "create_card", ["text": kanban, "space": 2]).isError)
+        }
+        #expect(board.cards(inSlot: 2).count == 3)
+        let other = board.addAgentCard(text: kanban, slot: 3)
+        #expect(try !call(board, "move_card", ["id": other.id.uuidString, "space": 2]).isError)
+        #expect(board.cards(inSlot: 2).count == 4)
+        for card in board.cards(inSlot: 2) {
+            #expect(CGRect(origin: .zero, size: board.lastCanvasSize).contains(CGRect(origin: card.position, size: card.size)))
+        }
+    }
+
+    @Test func cardGrowsWhenItsTextBecomesAWiderBoard() throws {
+        let board = makeBoard()
+        board.lastCanvasSize = CGSize(width: 1800, height: 1100)
+        let card = board.addAgentCard(text: "Note", slot: 2)
+        let size = card.size
+        #expect(try !call(board, "update_card", ["id": card.id.uuidString, "text": "Another note"]).isError)
+        #expect(card.size == size)
+        #expect(try !call(board, "update_card", ["id": card.id.uuidString, "text": kanban]).isError)
+        #expect(card.size.width == CardTemplate.all[3].size.width)
     }
 }

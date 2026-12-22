@@ -36,10 +36,7 @@ struct AgentTools {
                     "name": "Thoughts",
                     "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
                 ],
-                "instructions": "Thoughts keeps short notes as cards on a canvas, in 9 Spaces numbered 1\u{2013}9. "
-                    + "Card text is Markdown; checklists use \"- [ ] \". "
-                    + "A card whose first line is \"::: board\" is a kanban board: keep its format when you edit it. "
-                    + "Protected Spaces and private cards are not listed."
+                "instructions": Self.instructions
             ]])
         case "ping":
             return Self.encode(["id": id, "result": [String: Any]()])
@@ -76,12 +73,34 @@ struct AgentTools {
 
     // MARK: - Tools
 
+    /// Правила для агентов. Размер и место карточки в них не входят: их выбирает Thoughts.
+    private static let instructions = """
+    Thoughts keeps short notes as cards on a canvas, in 9 Spaces numbered 1\u{2013}9. \
+    Protected Spaces and private cards are not listed.
+
+    Writing cards:
+    - One idea per card, about 10 short lines at most. Never paste a whole document: summarize it, or split it into a few cards.
+    - Text is Markdown. Give a longer card a "# Title" of a few words. Checklists use "- [ ] ".
+    - Write in the language of the user's cards.
+    - Thoughts picks the size and the place of a card itself.
+    - Call list_cards first, and update an existing card instead of creating a duplicate.
+    - Change, move or archive only the cards the user asked about.
+
+    \(kanbanFormat)
+    """
+
+    private static let kanbanFormat = """
+    Kanban card: the first line is "::: board"; a line "||" separates columns; "## Title" names a column; \
+    "- text" is a tile, "- [x] text" a done one. Use 1\u{2013}4 columns, titles of one or two words, tiles of up to 8 words. \
+    Keep this format when you edit a board.
+    """
+
     private static let tools: [[String: Any]] = [
         tool("list_spaces", "List the Spaces with their number, name and card count.", readOnly: true),
         tool("list_cards", "List cards with their id, Space, text and tag. Without arguments, lists every Space.",
              ["space": spaceSchema, "query": ["type": "string", "description": "Only cards whose text contains this."]],
              readOnly: true),
-        tool("create_card", "Create a card in a free spot of a Space.",
+        tool("create_card", "Create a card in a Space. Keep it short: one idea per card. " + kanbanFormat,
              ["text": textSchema, "space": spaceSchema], required: ["text"]),
         tool("update_card", "Replace the whole text of a card. The previous version goes to the Archive for 30 days.",
              ["id": idSchema, "text": textSchema], required: ["id", "text"]),

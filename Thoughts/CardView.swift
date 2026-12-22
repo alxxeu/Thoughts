@@ -216,10 +216,20 @@ struct CardView: View {
                     Color.clear
                         .frame(width: 16, height: 16)
                     
-                    Circle()
-                        .fill(card.tagColor?.color ?? Color.white.opacity(0.25))
-                        .frame(width: 10, height: 10)
-                        .scaleEffect(isTagButtonActive && !isPrivacyLocked ? 1.6 : 1.0)
+                    Group {
+                        // У карточки агента вместо кружка — звёздочка (см. Card.isAIGenerated):
+                        // видна всегда и сама красится в цвет тега.
+                        if card.isAIGenerated {
+                            Image(systemName: "sparkle")
+                                .font(.system(size: 10))
+                                .foregroundStyle(card.tagColor?.color ?? Color.white.opacity(0.8))
+                        } else {
+                            Circle()
+                                .fill(card.tagColor?.color ?? Color.white.opacity(0.25))
+                                .frame(width: 10, height: 10)
+                        }
+                    }
+                    .scaleEffect(isTagButtonActive && !isPrivacyLocked ? 1.6 : 1.0)
                 }
                 .contentShape(Rectangle())
             }
@@ -251,7 +261,7 @@ struct CardView: View {
             }
             .padding(7)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .opacity(isFocusHidden ? 0 : (card.tagColor != nil || isShowingTagPopover ? 1 : (showsHoverControls && !isPrivacyLocked ? 1 : 0)))
+            .opacity(isFocusHidden ? 0 : (card.tagColor != nil || card.isAIGenerated || isShowingTagPopover ? 1 : (showsHoverControls && !isPrivacyLocked ? 1 : 0)))
             .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isTagButtonActive)
             .animation(.easeInOut(duration: 0.15), value: showsHoverControls)
             .animation(.easeInOut(duration: 0.15), value: card.tagColor)
@@ -261,21 +271,6 @@ struct CardView: View {
             // Выше оверлея Spoiler/Lock (zIndex 99), чтобы точка тега была
             // видна поверх тонировки, а не под ней.
             .zIndex(105)
-
-            // AI-БЕЙДЖ — постоянный (не зависит от hover/isPrivacyLocked, в
-            // отличие от точки тега выше), ровно в том же месте, что точка
-            // тега, но выше по zIndex. allowsHitTesting(false) — клик
-            // проходит насквозь на кнопку тега под ним. См. Card.isAIGenerated.
-            if card.isAIGenerated && !isFocusHidden {
-                Image(systemName: "sparkle")
-                    .font(.system(size: 9))
-                    .foregroundStyle(Color.white.opacity(0.8))
-                    .padding(9)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .allowsHitTesting(false)
-                    .transition(.identity)
-                    .zIndex(100)
-            }
 
             // RESIZE HANDLE и DRAG HANDLE — в Focus Mode не создаются вовсе:
             // позиция и размер там продиктованы фокусом, а не моделью, так
@@ -642,11 +637,12 @@ struct CardView: View {
                     viewModel.bringToFront(card)
                 }
                 
-                let maxWidth = max(BoardViewModel.minCardSize, canvasSize.width - pad - card.position.x)
+                let minWidth = KanbanBoard.minimumCardWidth(for: card.text) // канбан уже своих колонок вылез бы за карточку
+                let maxWidth = max(minWidth, canvasSize.width - pad - card.position.x)
                 let maxHeight = max(BoardViewModel.minCardSize, canvasSize.height - pad - card.position.y)
                 
                 dragResizeSize = CGSize(
-                    width: min(maxWidth, max(BoardViewModel.minCardSize, card.size.width + value.translation.width)),
+                    width: min(maxWidth, max(minWidth, card.size.width + value.translation.width)),
                     height: min(maxHeight, max(BoardViewModel.minCardSize, card.size.height + value.translation.height))
                 )
             }

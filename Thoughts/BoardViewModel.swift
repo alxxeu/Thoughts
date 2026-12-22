@@ -286,31 +286,38 @@ final class BoardViewModel {
     }
 
     /// Первое свободное место в Space — для карточек, которые появляются не из-под курсора.
-    private func freeOrigin(size: CGSize, slot: Int) -> CGPoint {
+    private func freeOrigin(size: CGSize, slot: Int, excluding card: Card? = nil) -> CGPoint {
         let topInset = desktopOverlay.isEnabled ? Self.desktopOverlayTopInset : Self.topCreationLimit
         let canvasSize = lastCanvasSize == .zero
             ? (NSScreen.main?.visibleFrame.size ?? CGSize(width: 900, height: 600))
             : lastCanvasSize
-        return Self.firstFreeOrigin(size: size, among: cardsByWorkspace[slot] ?? [], canvasSize: canvasSize, topInset: topInset)
+        let others = cards(inSlot: slot).filter { $0.id != card?.id }
+        return Self.firstFreeOrigin(size: size, among: others, canvasSize: canvasSize, topInset: topInset)
     }
 
     // MARK: - Правки агентов (см. AgentTools)
 
+    /// Размер — от шаблона (CardTemplate): агент доску не видит и выбрать его не может.
     @discardableResult
     func addAgentCard(text: String, slot: Int) -> Card {
-        let size = CGSize(width: Self.snap(280), height: Self.snap(220))
+        let size = CardTemplate.matching(text).size
         let card = addCard(at: freeOrigin(size: size, slot: slot), size: size, slot: slot, text: text, isAIGenerated: true)
         aiHighlightedCardIDs.insert(card.id)
         return card
     }
 
-    /// Прежний текст — в архив копией с новым id: сама карточка остаётся на доске.
+    /// Прежний текст — в архив копией с новым id: сама карточка остаётся на доске. Размер
+    /// выбрал пользователь, его не трогаем — кроме канбана, который в него не влезает.
     func replaceText(of card: Card, with text: String, slot: Int) {
         guard card.text != text else { return }
         var previous = CardRecord(card, slot: slot)
         previous.id = UUID()
         archive.add([previous.makeCard()], slot: slot)
         card.text = text
+        if card.size.width < KanbanBoard.minimumCardWidth(for: text) {
+            card.size = CardTemplate.matching(text).size
+            card.position = freeOrigin(size: card.size, slot: slot, excluding: card)
+        }
         saveImmediately()
     }
 
