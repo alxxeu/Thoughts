@@ -109,6 +109,7 @@ struct StarFieldCanvas: View {
     /// разный и продолжается на стыках, а при перетаскивании звёзды скользят под
     /// карточкой, как в пустоте. nil — своё поле от нуля (Space Lock на весь экран).
     var origin: CGPoint? = nil
+    var color: Color = .white
 
     var body: some View {
         // 24 кадра/сек вместо частоты экрана (до 120 Гц) — движение
@@ -175,13 +176,13 @@ struct StarFieldCanvas: View {
                     pathsByOpacityStep[opacityStep, default: Path()].addEllipse(in: rect)
                 }
 
-                // Фикс. белый — фон StarFieldOverlayView/SpaceLockOverlayView
+                // По умолчанию белый — фон StarFieldOverlayView/SpaceLockOverlayView
                 // больше не переключается в светлый в Light Mode (см.
                 // CardSurfaceStyle), так что звёзды должны оставаться
                 // светлыми в обеих темах, а не следовать .primary.
                 for (opacityStep, path) in pathsByOpacityStep {
                     context.opacity = Double(opacityStep) / 10
-                    context.fill(path, with: .color(.white))
+                    context.fill(path, with: .color(color))
                 }
             }
         }
