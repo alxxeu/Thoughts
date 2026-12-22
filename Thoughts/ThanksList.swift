@@ -1,20 +1,23 @@
 #if DIRECT || DEBUG
 import SwiftUI
 
+/// Страницы поддержки — для Hall of Fame и заметок к версии.
+enum SupportLinks {
+    static let gitHub = "https://github.com/sponsors/alxxeu"
+    static let tribute = "https://web.tribute.tg/d/R4e"
+}
+
 /// Первая карточка Hall of Fame: благодарность и кнопки поддержки. Шириной в две карточки —
 /// в одну кнопки не помещаются.
 private struct SupportCard: View {
-    private static let sponsorsURL = URL(string: "https://github.com/sponsors/alxxeu")
-    private static let tributeURL = URL(string: "https://web.tribute.tg/d/R4e")
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Thank you to everyone who helps Thoughts grow.\nWant to see your name here?")
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                supportButton("GitHub Sponsors", logo: "GitHubHeart", logoColor: Color(red: 0.86, green: 0.38, blue: 0.64), fill: Color(red: 0.14, green: 0.16, blue: 0.18), url: Self.sponsorsURL)
-                supportButton("Tribute", logo: "TributeLogo", fill: Color(red: 0, green: 0.48, blue: 1), url: Self.tributeURL)
+                supportButton("GitHub Sponsors", logo: "GitHubHeart", logoColor: Color(red: 0.86, green: 0.38, blue: 0.64), fill: Color(red: 0.14, green: 0.16, blue: 0.18), url: URL(string: SupportLinks.gitHub))
+                supportButton("Tribute", logo: "TributeLogo", fill: Color(red: 0, green: 0.48, blue: 1), url: URL(string: SupportLinks.tribute))
             }
         }
         .foregroundStyle(.primary)
@@ -71,7 +74,9 @@ struct ThanksListSection: View {
     }
 
     /// Добавляются вручную при релизе, новые — в конец.
-    var supporters: [Supporter] = []
+    var supporters: [Supporter] = [
+        Supporter(name: "flashback136", date: "Dec 22, 2026")
+    ]
 
     private var font: Font { Font(AppearanceSettings.shared.cardTypography.font as CTFont) }
 
@@ -83,86 +88,75 @@ struct ThanksListSection: View {
                 Text("Hall of Fame")
                     .font(.system(size: 24, weight: .bold))
                     .frame(maxWidth: .infinity)
-                Grid(horizontalSpacing: BoardViewModel.cardGap, verticalSpacing: BoardViewModel.cardGap) {
-                    GridRow {
-                        SupportCard().gridCellColumns(2)
-                        card(0)
+                let gap = BoardViewModel.cardGap
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: 3), spacing: gap) {
+                    // Карточка поддержки стоит в первой клетке и заходит на вторую, пустую.
+                    GeometryReader { cell in
+                        SupportCard().frame(width: cell.size.width * 2 + gap)
                     }
-                    // Второй ряд есть всегда, пусть и пустой: по нему Grid делит ширину на три равные колонки.
-                    ForEach(Array(stride(from: 1, through: max(supporters.count, 1), by: 3)), id: \.self) { first in
-                        GridRow {
-                            ForEach(first..<first + 3, id: \.self) { card($0) }
-                        }
+                    .frame(height: BoardViewModel.minCardSize)
+                    Color.clear.allowsHitTesting(false)
+                    ForEach(Array(supporters.enumerated()), id: \.offset) { index, supporter in
+                        ThanksCard(supporter: supporter, tag: ThanksCard.tags[index % ThanksCard.tags.count], font: font)
                     }
+                    // Последним — сам пользователь, вместо даты — за что.
+                    ThanksCard(supporter: Supporter(name: "You", date: "for using Thoughts"), tag: ThanksCard.tags[0], font: font)
                 }
                 .padding(.horizontal, -10) // вровень с контейнерами разделов выше
-            }
-            .background {
-                // До краёв окна; .primary, а не белый: в светлой теме белых звёзд не видно.
-                StarFieldCanvas(color: .primary)
-                    .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
-                    .padding(.horizontal, -30)
-                    .padding(.vertical, -20)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
             }
             .padding(.top, -10) // ближе к блоку автора, чем обычный раздел
         }
     }
+}
 
-    /// Имена по порядку, за последним — место для следующего, дальше пусто.
-    @ViewBuilder
-    private func card(_ index: Int) -> some View {
-        if index < supporters.count {
-            ThanksCard(supporter: supporters[index], tag: ThanksCard.tags[index % ThanksCard.tags.count], font: font)
-        } else if index == supporters.count {
-            ThanksCard(supporter: nil, tag: nil, font: font)
-        } else {
-            Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
-        }
+/// Звёздное поле за содержимым About: стоит у нижнего края окна и не прокручивается, к верху тает.
+struct AboutStarField: View {
+    var body: some View {
+        // .primary, а не белый: в светлой теме белых звёзд не видно.
+        StarFieldCanvas(color: .primary)
+            .frame(height: 400)
+            .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
 /// Карточка как на доске — та же подложка, шрифт и отступы, что у CardView, но вместо
-/// кружка тега иконка. Без имени — место для следующего.
+/// кружка тега иконка.
 private struct ThanksCard: View {
     static let tags: [(icon: Image, color: Color)] = [
         (Image(systemName: "heart.fill"), .red), (Image("TagFlame"), .orange), (Image(systemName: "star.fill"), .yellow),
         (Image("TagLeaf"), .green), (Image("TagDrop"), .blue), (Image(systemName: "moon.fill"), .indigo), (Image("TagFlower"), .purple)
     ]
 
-    let supporter: ThanksListSection.Supporter?
-    let tag: (icon: Image, color: Color)?
+    let supporter: ThanksListSection.Supporter
+    let tag: (icon: Image, color: Color)
     let font: Font
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             // Не цвет текста карточек: белый на светлой теме настроек не прочитать.
-            Text(supporter?.name ?? "Your name here")
+            Text(supporter.name)
                 .font(font)
-                .foregroundStyle(supporter == nil ? .secondary : .primary)
+                .foregroundStyle(.primary)
                 .lineLimit(2)
-            if let supporter {
-                Spacer(minLength: 0)
-                Text(supporter.date)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            Spacer(minLength: 0)
+            Text(supporter.date)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
             .padding(20)
             .frame(maxWidth: .infinity, minHeight: BoardViewModel.minCardSize, maxHeight: .infinity, alignment: .topLeading)
             .background(CardSurfaceBackground())
             .overlay(alignment: .topTrailing) {
-                if let tag {
-                    tag.icon
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(tag.color)
-                        .frame(width: 13, height: 13)
-                        .frame(width: 16, height: 16)
-                        .padding(7)
-                        .accessibilityHidden(true)
-                }
+                tag.icon
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(tag.color)
+                    .frame(width: 13, height: 13)
+                    .frame(width: 16, height: 16)
+                    .padding(7)
+                    .accessibilityHidden(true)
             }
     }
 }

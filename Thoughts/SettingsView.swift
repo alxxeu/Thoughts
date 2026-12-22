@@ -213,6 +213,10 @@ struct SettingsView: View {
                 #endif
             }
             .formStyle(.grouped)
+            #if DIRECT || DEBUG
+            .scrollContentBackground(.hidden)
+            .background(alignment: .bottom) { AboutStarField() }
+            #endif
             .sheet(isPresented: $isShowingReleaseNotes) {
                 ReleaseNotesView()
             }

@@ -20,11 +20,27 @@ struct ReleaseNote: Identifiable {
 enum ReleaseNotes {
     static let surveyURL = "https://forms.gle/pqE6YdoqaB8SZjZKA"
 
+    /// Hall of Fame с благодарностью и ссылками на поддержку — цитатой в самом верху, на двух
+    /// языках, как опрос в 1.6. Только вне App Store (правило 3.1.1), как и сам блок (см. ThanksListSection).
+    #if DIRECT
+    private static let hallOfFame17: [ReleaseNote.Section] = [.init(title: "Note", items: [
+        "**Hall of Fame.**",
+        "Thank you for using and supporting Thoughts, I\u{2019}m truly grateful to you. If you\u{2019}d like to help Thoughts grow, you can do it here: [GitHub Sponsors](\(SupportLinks.gitHub)) or [Tribute](\(SupportLinks.tribute)). The names of those who support Thoughts live in the Hall of Fame in Settings.",
+        "Спасибо, что пользуетесь Thoughts и поддерживаете его, я искренне вам благодарен. Если хотите помочь Thoughts расти, это можно сделать здесь: [GitHub Sponsors](\(SupportLinks.gitHub)) или [Tribute](\(SupportLinks.tribute)). Имена тех, кто поддержал Thoughts, живут в Зале славы в Настройках."
+    ])]
+    #else
+    private static let hallOfFame17: [ReleaseNote.Section] = []
+    #endif
+
     static let all: [ReleaseNote] = [
-        ReleaseNote(version: "1.7", sections: [
+        ReleaseNote(version: "1.7", sections: hallOfFame17 + [
             .init(title: "New", items: [
                 "**Agents** \u{2014} connect Claude, Cursor or any other agent that supports MCP. It can read, create, edit, move and archive your cards. Turn it on in Settings \u{2192} Agents; each new agent asks for your permission first.",
                 "Agents never see protected Spaces or cards with Spoiler or Lock, and the previous version of an edited card waits in the Archive."
+            ]),
+            .init(title: "Improved", items: [
+                "On your desktop, the Space pill is translucent until you point at it.",
+                "The Settings sidebar has a lighter look."
             ]),
             .init(title: "Changed", items: [
                 "**Ask AI is gone**, together with API keys and Apple Intelligence. Your own agent now does this job. API keys saved on this Mac are removed."
