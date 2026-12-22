@@ -234,6 +234,12 @@ enum MarkdownRenderer {
         return URL(string: hasScheme ? trimmed : "https://" + trimmed)
     }
 
+    /// Веб, почта и телефон открываются сразу; остальное (файлы, сетевые диски, другие
+    /// приложения) — после вопроса: адрес в карточке скрыт, а текст мог прийти извне.
+    static func opensWithoutAsking(_ url: URL) -> Bool {
+        ["http", "https", "mailto", "tel"].contains(url.scheme?.lowercased() ?? "")
+    }
+
     /// Цвет кода — блоков и `инлайн`: нейтральный, светлее/бледнее текста.
     static func codeColor(_ typography: CardTypography) -> NSColor {
         typography.color.withAlphaComponent(0.7)

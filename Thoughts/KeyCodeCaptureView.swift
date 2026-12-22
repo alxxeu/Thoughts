@@ -105,14 +105,16 @@ struct PasscodeDotsEntry: View {
 
     var body: some View {
         ZStack {
-            HStack(spacing: 14) {
-                ForEach(0..<PasscodeEncoding.length, id: \.self) { index in
-                    Circle()
-                        .fill(index < enteredCodes.count ? Color.primary.opacity(0.85) : Color.primary.opacity(0.15))
-                        .frame(width: 10, height: 10)
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                let wait = Int(PasscodeStore.throttle.remaining().rounded(.up))
+                if wait > 0 {
+                    Text("Too many attempts. Try again in \(wait) s.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                } else {
+                    dots
                 }
             }
-            .offset(x: shakeOffsetX)
 
             KeyCodeCaptureView(
                 onKeyCode: { code in appendCode(code) },
@@ -122,8 +124,19 @@ struct PasscodeDotsEntry: View {
         }
     }
 
+    private var dots: some View {
+        HStack(spacing: 14) {
+            ForEach(0..<PasscodeEncoding.length, id: \.self) { index in
+                Circle()
+                    .fill(index < enteredCodes.count ? Color.primary.opacity(0.85) : Color.primary.opacity(0.15))
+                    .frame(width: 10, height: 10)
+            }
+        }
+        .offset(x: shakeOffsetX)
+    }
+
     private func appendCode(_ code: UInt16) {
-        guard enteredCodes.count < PasscodeEncoding.length else { return }
+        guard PasscodeStore.throttle.remaining() == 0, enteredCodes.count < PasscodeEncoding.length else { return }
         enteredCodes.append(code)
         guard enteredCodes.count == PasscodeEncoding.length else { return }
 

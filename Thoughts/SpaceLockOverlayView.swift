@@ -59,7 +59,9 @@ struct SpaceLockOverlayView: View {
     /// задать новый код можно только подтвердив, что это владелец Mac.
     private var waitingForPasscode: some View {
         VStack(spacing: 10) {
-            Text("Waiting for your Space Lock passcode from iCloud Keychain\u{2026}")
+            Text(CloudSyncSettings.shared.isEnabled
+                 ? "Waiting for your Space Lock passcode from iCloud Keychain\u{2026}"
+                 : "The Space Lock passcode isn\u{2019}t on this Mac.")
                 .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.7))
                 .multilineTextAlignment(.center)

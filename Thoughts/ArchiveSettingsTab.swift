@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Settings → Archive: удалённые карточки (30 дней). Вернуть в свой Space или удалить насовсем.
-/// Текст spoiler/lock-карточек здесь не показывается.
+/// Текст spoiler/lock-карточек и карточек запертых Spaces здесь не показывается.
 struct ArchiveSettingsTab: View {
     var viewModel: BoardViewModel
     @State private var isConfirmingEmpty = false
@@ -40,7 +40,7 @@ struct ArchiveSettingsTab: View {
     }
 
     private func row(_ item: ArchivedCard) -> some View {
-        let isPrivate = item.record.privacyMode != CardPrivacyMode.none.rawValue
+        let isPrivate = viewModel.isHidden(item)
         let spaceName = viewModel.workspaces.first { $0.slot == item.slot }?.name ?? Workspace.defaultName(forSlot: item.slot)
         let days = archive.daysLeft(item)
         return HStack(spacing: 10) {

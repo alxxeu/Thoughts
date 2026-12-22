@@ -46,8 +46,15 @@ final class BoardViewModel {
     /// Space мог прийти с другого Mac раньше, чем его passcode доехал через
     /// iCloud Keychain (или на этом Mac passcode вообще не включали), и он
     /// не должен открыться ни на мгновение без проверки (fail-closed).
+    /// Синк выключился сам, без владельца, — замки остаются (keepsLocks).
     var isSpaceLockEnforced: Bool {
-        securitySettings.isPasscodeEnabled || CloudSyncSettings.shared.isEnabled
+        securitySettings.isPasscodeEnabled || CloudSyncSettings.shared.isEnabled || CloudSyncSettings.shared.keepsLocks
+    }
+
+    /// Есть защищённые Spaces, а passcode на этом Mac не включён: снять замок или задать
+    /// новый код можно, только подтвердив, что это владелец.
+    var needsOwnerForLocks: Bool {
+        isSpaceLockEnforced && !securitySettings.isPasscodeEnabled && workspaces.contains(where: \.isProtected)
     }
 
     var cards: [Card] {
@@ -171,6 +178,11 @@ final class BoardViewModel {
             && !unlockedProtectedSlots.contains(slot)
     }
 
+    /// Прятать ли текст карточки в Settings → Archive: сама приватная или её Space сейчас заперт.
+    func isHidden(_ item: ArchivedCard) -> Bool {
+        item.record.privacyMode != CardPrivacyMode.none.rawValue || isLocked(slot: item.slot)
+    }
+
     // MARK: - Space Lock
 
     /// Разблокировывает текущий активный Space и запускает его idle-таймер
@@ -233,6 +245,13 @@ final class BoardViewModel {
             guard !Task.isCancelled, let self else { return }
             self.relock(slot: slot)
         }
+    }
+
+    /// Mac уснул или заблокирован: таймер во сне мог бы не сработать. Режим
+    /// «Only when use ⌘L» не трогаем — там пользователь запирает сам.
+    func lockAwaySpaces() {
+        guard securitySettings.autoLockInterval != .never else { return }
+        for slot in unlockedProtectedSlots { relock(slot: slot) }
     }
 
     private func relock(slot: Int) {

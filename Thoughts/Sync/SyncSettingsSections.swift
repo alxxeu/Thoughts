@@ -104,8 +104,7 @@ struct ICloudSyncSection: View {
     /// BoardViewModel.isSpaceLockEnforced) — выключение синка открыло бы
     /// защищённые Spaces, поэтому сначала подтверждаем, что это владелец.
     private func confirmOwnerIfLocksDependOnSync(reason: String, then action: @escaping () -> Void) {
-        guard viewModel.workspaces.contains(where: \.isProtected),
-              !viewModel.securitySettings.isPasscodeEnabled else {
+        guard viewModel.needsOwnerForLocks else {
             action()
             return
         }

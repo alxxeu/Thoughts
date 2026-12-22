@@ -162,6 +162,13 @@ extension BoardSnapshot {
         )
     }
 
+    /// Снимет ли полная замена на этот снимок защиту хотя бы с одного Space.
+    /// Space, которого в снимке нет, остаётся как был (см. BoardViewModel.replaceBoard).
+    func removesProtection(from current: [Workspace]) -> Bool {
+        let unprotected = Set(workspaces.filter { !$0.isProtected }.map(\.slot))
+        return current.contains { $0.isProtected && unprotected.contains($0.slot) }
+    }
+
     /// Защищённые Spaces с карточками — независимо от того, включён ли
     /// passcode на этом Mac (для проверки при импорте).
     var hasProtectedSpacesWithCards: Bool {

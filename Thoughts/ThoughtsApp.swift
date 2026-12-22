@@ -261,6 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AgentServer.shared.start(viewModel: viewModel)
             KeychainSync.removeOldAIKeys()
             registerSpaceHotKeys(viewModel)
+            lockSpacesWhenAway(viewModel)
         }
         interactionMonitor = NSEvent.addLocalMonitorForEvents(
             matching: [
@@ -443,6 +444,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             finderIsActive: NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.finderBundleID,
             viewModel: viewModel
         )
+    }
+
+    /// Сон, блокировка экрана и смена пользователя запирают Spaces сразу, не дожидаясь Auto-Lock.
+    private func lockSpacesWhenAway(_ viewModel: BoardViewModel) {
+        let lock: @Sendable (Notification) -> Void = { _ in
+            MainActor.assumeIsolated { viewModel.lockAwaySpaces() }
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main, using: lock)
+        workspace.addObserver(forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main, using: lock)
+        // Публичного события блокировки экрана нет, это имя не документировано.
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main, using: lock)
     }
 
     private static let finderBundleID = "com.apple.finder"

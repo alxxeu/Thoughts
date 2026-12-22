@@ -148,10 +148,21 @@ struct SecuritySettingsTab: View {
                 // Включение — не мгновенное: сначала обязательно создаём
                 // код, тумблер визуально останется выключенным, пока сетап
                 // не будет пройден до конца (или откатится при отмене).
-                isFirstTimePasscodeSetup = true
-                isShowingPasscodeSetup = true
+                guard viewModel.needsOwnerForLocks else {
+                    startFirstPasscodeSetup()
+                    return
+                }
+                // Новый код открыл бы уже защищённые Spaces (пришли через iCloud).
+                viewModel.authenticateWithTouchID(reason: "set a new Space Lock passcode") { success in
+                    if success { startFirstPasscodeSetup() }
+                }
             }
         )
+    }
+
+    private func startFirstPasscodeSetup() {
+        isFirstTimePasscodeSetup = true
+        isShowingPasscodeSetup = true
     }
 
     private var touchIDEnabledBinding: Binding<Bool> {
@@ -190,5 +201,6 @@ struct SecuritySettingsTab: View {
         guard PasscodeStore.remove() else { return }
         settings.isPasscodeEnabled = false
         settings.isTouchIDEnabled = false
+        CloudSyncSettings.shared.keepsLocks = false
     }
 }

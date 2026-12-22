@@ -19,14 +19,22 @@ final class CloudSyncSettings {
 
     #if DEBUG
     private static let isEnabledKey = "sync.isEnabled.debug" // см. BoardStore.dataFolder
+    private static let keepsLocksKey = "sync.keepsLocks.debug"
     #else
     private static let isEnabledKey = "sync.isEnabled"
+    private static let keepsLocksKey = "sync.keepsLocks"
     #endif
 
     /// Включён пользователем. Меняется только через CloudSyncEngine.enable /
     /// disable — там же первое включение, сброс состояния и т.п.
     var isEnabled: Bool {
         didSet { UserDefaults.standard.set(isEnabled, forKey: Self.isEnabledKey) }
+    }
+
+    /// Синк выключился сам (смена аккаунта, данные удалили с другого Mac, потеряно состояние):
+    /// защищённые Spaces остаются запертыми, пока владелец не снимет замок сам.
+    var keepsLocks: Bool {
+        didSet { UserDefaults.standard.set(keepsLocks, forKey: Self.keepsLocksKey) }
     }
 
     var status: CloudSyncStatus = .off
@@ -38,6 +46,7 @@ final class CloudSyncSettings {
 
     private init() {
         isEnabled = UserDefaults.standard.bool(forKey: Self.isEnabledKey)
+        keepsLocks = UserDefaults.standard.bool(forKey: Self.keepsLocksKey)
     }
 
     private static func hasCloudKitEntitlement() -> Bool {

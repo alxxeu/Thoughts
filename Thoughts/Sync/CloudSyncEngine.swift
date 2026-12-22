@@ -97,7 +97,7 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
             // данные так и не попали бы в очередь на отправку. Откатываемся
             // в "выключено" — повторное включение начнёт с нуля.
             isInitialFetch = false
-            disable()
+            stop()
             fail(error)
             return
         }
@@ -109,7 +109,13 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
     /// Тумблер выключили: синк останавливается, локальные данные остаются,
     /// в iCloud ничего не удаляется. Состояние движка сбрасывается —
     /// следующее включение снова пройдёт через первичную сверку.
+    /// Только по действию пользователя: снимает и замки, державшиеся на синке.
     func disable() {
+        stop()
+        settings.keepsLocks = false
+    }
+
+    private func stop() {
         engine = nil
         stateStore.reset()
         settings.isEnabled = false
@@ -173,6 +179,7 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
         guard let state = stateStore.loadEngineState() else {
             // Состояние потеряно (или его не было) — безопасно только
             // пройти первичную сверку заново.
+            settings.keepsLocks = true
             settings.isEnabled = false
             await enable()
             return
@@ -325,7 +332,8 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
             if changes.deletions.contains(where: { $0.zoneID == RecordMapping.zoneID }) {
                 // Данные удалили с другого Mac ("Delete iCloud Data") —
                 // локальные остаются, синк на этом Mac выключается.
-                disable()
+                settings.keepsLocks = true
+                stop()
                 settings.status = .unavailable("iCloud data was deleted from another Mac. Turn sync on again to upload this Mac\u{2019}s Thoughts.")
             }
 
@@ -410,6 +418,7 @@ final class CloudSyncEngine: CKSyncEngineDelegate {
             // выбором Merge / Use iCloud / Use This Mac.
             engine = nil
             stateStore.reset()
+            settings.keepsLocks = true
             settings.isEnabled = false
             settings.status = .unavailable("Your iCloud account changed. Turn sync on again to continue.")
         @unknown default:

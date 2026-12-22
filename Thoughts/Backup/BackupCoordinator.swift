@@ -138,6 +138,17 @@ enum BackupCoordinator {
 
         guard let replacing = askImportMode(snapshot, fileName: url.lastPathComponent, viewModel: viewModel) else { return }
 
+        // Замена сняла бы Space Lock: без проверки импорт был бы его обходом.
+        if replacing, viewModel.isSpaceLockEnforced, snapshot.removesProtection(from: viewModel.workspaces) {
+            authenticateOwner(viewModel, reason: "replace protected Spaces with unprotected ones") { success in
+                if success { finishImport(snapshot, replacing: replacing, viewModel: viewModel) }
+            }
+            return
+        }
+        finishImport(snapshot, replacing: replacing, viewModel: viewModel)
+    }
+
+    private static func finishImport(_ snapshot: BoardSnapshot, replacing: Bool, viewModel: BoardViewModel) {
         AutomaticBackups.write(viewModel.makeSnapshot(), reason: "before-import")
         viewModel.applyImported(snapshot, replacing: replacing)
 
@@ -258,7 +269,7 @@ enum BackupCoordinator {
             if !success {
                 let alert = NSAlert()
                 alert.messageText = "Authentication failed"
-                alert.informativeText = "Locked content can only be exported after confirming it\u{2019}s you."
+                alert.informativeText = "Locked content can only be exported or replaced after confirming it\u{2019}s you."
                 alert.addButton(withTitle: "OK")
                 alert.runModal()
             }

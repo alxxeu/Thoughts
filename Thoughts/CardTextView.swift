@@ -273,6 +273,19 @@ private final class CardNSTextView: NSTextView {
         text.draw(with: box, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attributes)
     }
 
+    override func clicked(onLink link: Any, at charIndex: Int) {
+        let url = link as? URL ?? (link as? String).flatMap { URL(string: $0) }
+        if let url, !MarkdownRenderer.opensWithoutAsking(url) {
+            let alert = NSAlert()
+            alert.messageText = "Open this link?"
+            alert.informativeText = "It doesn\u{2019}t lead to a website and may open a file or another app.\n\n\(url.absoluteString)"
+            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: "Open")
+            guard alert.runModal() == .alertSecondButtonReturn else { return }
+        }
+        super.clicked(onLink: link, at: charIndex)
+    }
+
     /// Клик по квадратику отмечает пункт (с ⌘Z); клик по значку в углу блока
     /// кода копирует его текст.
     override func mouseDown(with event: NSEvent) {
