@@ -1,6 +1,8 @@
-#if DIRECT || DEBUG
 import SwiftUI
 
+// Кнопки поддержки — только вне App Store: правило 3.1.1 запрещает донаты мимо встроенных
+// покупок. В Debug — чтобы видеть вид.
+#if DIRECT || DEBUG
 /// Страницы поддержки — для Hall of Fame и заметок к версии.
 enum SupportLinks {
     static let gitHub = "https://github.com/sponsors/alxxeu"
@@ -64,8 +66,9 @@ private struct SupportButtonStyle: ButtonStyle {
     }
 }
 
-/// Settings → About, только вне App Store (правило 3.1.1 запрещает донаты мимо встроенных
-/// покупок): карточки с именами тех, кто поддержал. В Debug — чтобы видеть вид.
+#endif
+
+/// Settings → About: карточки с именами тех, кто поддержал. Карточка с кнопками — только вне App Store.
 struct ThanksListSection: View {
     struct Supporter {
         let name: String
@@ -90,17 +93,19 @@ struct ThanksListSection: View {
                     .frame(maxWidth: .infinity)
                 let gap = BoardViewModel.cardGap
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: 3), spacing: gap) {
+                    #if DIRECT || DEBUG
                     // Карточка поддержки стоит в первой клетке и заходит на вторую, пустую.
                     GeometryReader { cell in
                         SupportCard().frame(width: cell.size.width * 2 + gap)
                     }
                     .frame(height: BoardViewModel.minCardSize)
                     Color.clear.allowsHitTesting(false)
+                    #endif
+                    // Первым среди имён всегда сам пользователь; вместо даты — за что.
+                    ThanksCard(supporter: Supporter(name: "You", date: "for using Thoughts"), tag: ThanksCard.tags[0], font: font)
                     ForEach(Array(supporters.enumerated()), id: \.offset) { index, supporter in
                         ThanksCard(supporter: supporter, tag: ThanksCard.tags[index % ThanksCard.tags.count], font: font)
                     }
-                    // Последним — сам пользователь, вместо даты — за что.
-                    ThanksCard(supporter: Supporter(name: "You", date: "for using Thoughts"), tag: ThanksCard.tags[0], font: font)
                 }
                 .padding(.horizontal, -10) // вровень с контейнерами разделов выше
             }
@@ -160,4 +165,3 @@ private struct ThanksCard: View {
             }
     }
 }
-#endif

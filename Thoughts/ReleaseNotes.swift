@@ -20,8 +20,8 @@ struct ReleaseNote: Identifiable {
 enum ReleaseNotes {
     static let surveyURL = "https://forms.gle/pqE6YdoqaB8SZjZKA"
 
-    /// Hall of Fame с благодарностью и ссылками на поддержку — цитатой в самом верху, на двух
-    /// языках, как опрос в 1.6. Только вне App Store (правило 3.1.1), как и сам блок (см. ThanksListSection).
+    /// Hall of Fame — цитатой в самом верху, на двух языках, как опрос в 1.6. Благодарность
+    /// со ссылками на поддержку — только вне App Store (правило 3.1.1).
     #if DIRECT
     private static let hallOfFame17: [ReleaseNote.Section] = [.init(title: "Note", items: [
         "**Hall of Fame.**",
@@ -29,7 +29,11 @@ enum ReleaseNotes {
         "Спасибо, что пользуетесь Thoughts и поддерживаете его, я искренне вам благодарен. Если хотите помочь Thoughts расти, это можно сделать здесь: [GitHub Sponsors](\(SupportLinks.gitHub)) или [Tribute](\(SupportLinks.tribute)). Имена тех, кто поддержал Thoughts, живут в Зале славы в Настройках."
     ])]
     #else
-    private static let hallOfFame17: [ReleaseNote.Section] = []
+    private static let hallOfFame17: [ReleaseNote.Section] = [.init(title: "Note", items: [
+        "**Hall of Fame.**",
+        "The names of everyone who helped and supported Thoughts now live in the Hall of Fame in Settings.",
+        "Имена всех, кто помог проекту и поддержал его, теперь живут в Зале славы в Настройках."
+    ])]
     #endif
 
     static let all: [ReleaseNote] = [
