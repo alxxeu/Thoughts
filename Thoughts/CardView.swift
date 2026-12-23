@@ -114,18 +114,17 @@ struct CardView: View {
             // целиком (см. ContentView.swift — ForEach с карточками не
             // создаётся вовсе, пока Space заблокирован).
             if !isPrivacyLocked, KanbanBoard.isBoard(card.text) {
-                KanbanCardView(
+                KanbanBoardCard(
                     text: $card.text,
                     isFocused: $isTextFocused,
-                    cardSize: effectiveSize,
                     typography: viewModel.appearanceSettings.cardTypography,
+                    isLayoutPaused: isFocusTransitioning,
                     onTextChange: { viewModel.scheduleDebouncedSave() },
                     onFocusChange: { focused in
                         if focused { viewModel.bringToFront(card) }
-                    }
+                    },
+                    onEscape: isInFocusMode ? onRequestExitFocus : nil
                 )
-                // Не пересчитывать доску на каждый кадр, пока карточку двигают.
-                .equatable()
                 .opacity(isFocusTransitioning ? 0 : 1)
                 .animation(isFocusTransitioning ? nil : .easeIn(duration: 0.15), value: isFocusTransitioning)
                 .zIndex(0)

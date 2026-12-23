@@ -102,7 +102,7 @@ struct KanbanBoard: Equatable {
         }.joined(separator: "\n\n")
     }
 
-    /// Уже этого карточка быть не может: колонки не сжимаются меньше 80 pt (см. KanbanCardView)
+    /// Уже этого карточка быть не может: колонки не сжимаются меньше 80 pt (см. KanbanBoardView)
     /// и вылезли бы за неё. Не канбан — обычный минимум.
     static func minimumCardWidth(for text: String) -> CGFloat {
         guard let board = parse(text) else { return BoardViewModel.minCardSize }
