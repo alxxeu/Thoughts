@@ -12,7 +12,7 @@ struct ConverterServiceTests {
         return String(Function("return (" + line + ")")())
       }
     })
-    thoughts.converter("slow", { convert(line) { if (line !== "spin") return null; var t = Date.now(); while (Date.now() - t < 1000) {} return "late" } })
+    thoughts.converter("slow", { convert(line) { return new Promise(() => {}) } })
     thoughts.converter("net", {
       async convert(line) {
         if (line !== "net") return null
@@ -56,10 +56,17 @@ struct ConverterServiceTests {
         #expect(ids == ["calc", "net", "slow"])
     }
 
-    @Test func slowConverterTimesOut() async throws {
+    /// Скрипт не отвечает никогда, поэтому ждать с ним наперегонки нечего: прогон под нагрузкой
+    /// на результат не влияет. Три таймаута подряд — плагин признан зависшим.
+    @Test(.timeLimit(.minutes(1))) func slowConverterTimesOut() async throws {
         let s = service(try makeScript(), ids: ["slow"])
-        // Отвечает через секунду — дольше 300 мс, ответ не принимается.
-        #expect(await ask(s, "spin") == nil)
+        var unresponsive: [String] = []
+        s.onUnresponsive = { unresponsive.append($0) }
+        #expect(await ask(s, "one") == nil)
+        #expect(await ask(s, "two") == nil)
+        #expect(unresponsive.isEmpty)
+        #expect(await ask(s, "three") == nil)
+        #expect(unresponsive == ["com.test.calc"])
     }
 
     @Test func fetchOutsideDeclaredHostsIsRejected() async throws {
