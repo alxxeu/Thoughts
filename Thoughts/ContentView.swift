@@ -261,6 +261,11 @@ struct ContentView: View {
         .onChange(of: viewModel.desktopOverlay.isEnabled) { _, _ in
             overlayWindow.apply()
         }
+        // Прозрачность окна в Overlay зависит от фона.
+        .onChange(of: viewModel.appearanceSettings.backgroundID) { _, _ in
+            guard viewModel.desktopOverlay.isEnabled else { return }
+            overlayWindow.apply()
+        }
         .onChange(of: viewModel.desktopOverlay.isDesktopModeActive) { _, isActive in
             overlayWindow.apply()
             fadeBoard(toDesktop: isActive)

@@ -15,6 +15,7 @@ final class DesktopOverlayWindowController {
     private var savedWindowFrame: NSRect?
     private var observers: [NSObjectProtocol] = []
     private var isActivationPendingFullScreenExit = false
+    private var pendingOpaque: DispatchWorkItem?
     /// Только хоткеи Desktop Overlay — снимаются при его выключении, не
     /// трогая глобальный хоткей Quick Capture (см. GlobalHotKeyManager).
     private var hotKeyTokens: [HotKeyToken] = []
@@ -102,8 +103,8 @@ final class DesktopOverlayWindowController {
             // блюр скрыт вместе с карточками (см. ContentView.body и ThoughtsApp.swift), и
             // без явного isOpaque/backgroundColor = .clear вместо настоящего
             // стола был виден сплошной непрозрачный фон окна.
-            window.isOpaque = false
-            window.backgroundColor = .clear
+            // Под ровным цветом прозрачность не нужна — см. updateOpacity.
+            updateOpacity(of: window)
             window.hasShadow = false
             // WindowGroup в SwiftUI всегда рождает titled-окно
             // (hiddenTitleBar прячет только полосу, не сами traits) — без
@@ -131,6 +132,8 @@ final class DesktopOverlayWindowController {
         } else {
             isActivationPendingFullScreenExit = false
             unregisterHotKeys()
+            pendingOpaque?.cancel()
+            if savedWindowFrame != nil { makeTransparent(window) }
             window.level = .normal
             window.collectionBehavior = []
             window.isMovable = true
@@ -146,6 +149,32 @@ final class DesktopOverlayWindowController {
 
         window.ignoresMouseEvents = isEnabled && isDesktopModeActive
         DesktopSpaceBarPanel.shared.update()
+    }
+
+    /// Прозрачное окно система пересчитывает на каждое движение под ним (живые обои), даже
+    /// если фон сплошной, — видеокарта занята зря. Поэтому под ровным цветом окно непрозрачное.
+    private func updateOpacity(of window: NSWindow) {
+        pendingOpaque?.cancel()
+        guard case .color(let option) = AppearanceSettings.shared.background, !settings.isDesktopModeActive else {
+            makeTransparent(window)
+            return
+        }
+        if window.isOpaque {
+            window.backgroundColor = option.color
+            return
+        }
+        // Выход из Desktop mode: фон проявляется 0.25 с (ThoughtsApp), до этого стол должен просвечивать.
+        let work = DispatchWorkItem { [weak window] in
+            window?.backgroundColor = option.color
+            window?.isOpaque = true
+        }
+        pendingOpaque = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+    }
+
+    private func makeTransparent(_ window: NSWindow) {
+        window.isOpaque = false
+        window.backgroundColor = .clear
     }
 
     /// ⌥D и запасной ⌃⌥D как глобальные хоткеи (см. GlobalHotKeyManager) —
