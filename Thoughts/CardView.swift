@@ -119,7 +119,14 @@ struct CardView: View {
                     isFocused: $isTextFocused,
                     typography: viewModel.appearanceSettings.cardTypography,
                     isLayoutPaused: isFocusTransitioning,
-                    onTextChange: { viewModel.scheduleDebouncedSave() },
+                    onTextChange: {
+                        if card.size.width < KanbanBoard.minimumCardWidth(for: card.text) {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                viewModel.widenToFitBoard(card, canvasSize: canvasSize, topInset: effectiveTopInset)
+                            }
+                        }
+                        viewModel.scheduleDebouncedSave()
+                    },
                     onFocusChange: { focused in
                         if focused { viewModel.bringToFront(card) }
                     },

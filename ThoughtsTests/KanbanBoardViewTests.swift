@@ -142,4 +142,25 @@ struct KanbanBoardViewTests {
         f.view.hover(at: nil)
         #expect(f.view.doneButton.isHidden && f.view.deleteButton.isHidden)
     }
+
+    /// Колонки не уже 80 pt: карточка растёт под них и не выходит за край канвы.
+    @Test func cardGrowsWithItsColumns() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("kanban-tests-\(UUID().uuidString).json")
+        let model = BoardViewModel(store: BoardStore(fileURL: url), archive: CardArchive(fileURL: nil))
+        let canvas = CGSize(width: 1000, height: 700)
+        let card = model.addCard(at: CGPoint(x: 700, y: 100), size: CGSize(width: 224, height: 224), slot: 2, text: "::: board\n||")
+        model.widenToFitBoard(card, canvasSize: canvas)
+        #expect(card.size.width == 224) // две колонки помещаются
+        for columns in 3...KanbanBoard.maxColumns {
+            card.text = "::: board" + String(repeating: "\n||", count: columns - 1)
+            model.widenToFitBoard(card, canvasSize: canvas)
+            #expect(card.size.width >= CGFloat(columns) * 80 + 20)
+            #expect(card.position.x + card.size.width <= canvas.width)
+        }
+        let widest = card.size.width
+        card.text = "::: board"
+        model.widenToFitBoard(card, canvasSize: canvas)
+        #expect(card.size.width == widest)
+        #expect(card.size.height == 224)
+    }
 }

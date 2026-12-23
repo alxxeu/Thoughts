@@ -176,11 +176,13 @@ final class KanbanBoardView: NSView, NSTextFieldDelegate {
             addSubview(field)
             titles.append(field)
         }
+        let truncating = NSMutableParagraphStyle()
+        truncating.lineBreakMode = .byTruncatingTail // подсказку поле само не сокращает
         for (index, column) in board.columns.enumerated() {
             let field = titles[index]
             if field.stringValue != column.title { field.stringValue = column.title }
             field.placeholderAttributedString = NSAttributedString(
-                string: titleHint(index) ?? "Title", attributes: [.font: titleFont, .foregroundColor: ink.faded(0.32)]
+                string: titleHint(index) ?? "Title", attributes: [.font: titleFont, .foregroundColor: ink.faded(0.32), .paragraphStyle: truncating]
             )
         }
 

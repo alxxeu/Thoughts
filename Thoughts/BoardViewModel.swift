@@ -380,6 +380,15 @@ final class BoardViewModel {
         saveImmediately()
     }
 
+    /// Канбану добавили колонку, и он уже не помещается: карточка растёт вправо, а у края канвы
+    /// сдвигается влево. Обратно не сужается — размер выбирает пользователь.
+    func widenToFitBoard(_ card: Card, canvasSize: CGSize, topInset: CGFloat = topCreationLimit) {
+        let width = KanbanBoard.minimumCardWidth(for: card.text)
+        guard card.size.width < width else { return }
+        card.size.width = width
+        card.position = Self.clampedPosition(card.position, size: card.size, canvasSize: canvasSize, topInset: topInset)
+    }
+
     func moveCard(_ card: Card, from: Int, to: Int) {
         card.position = freeOrigin(size: card.size, slot: to)
         card.raisedAt = Date()
