@@ -3,7 +3,7 @@ import SwiftUI
 // Кнопки поддержки — только вне App Store: правило 3.1.1 запрещает донаты мимо встроенных
 // покупок. В Debug — чтобы видеть вид.
 #if DIRECT || DEBUG
-/// Страницы поддержки — для Hall of Fame и заметок к версии.
+/// Страницы поддержки — для About и заметок к версии.
 enum SupportLinks {
     static let gitHub = "https://github.com/sponsors/alxxeu"
     static let tribute = "https://web.tribute.tg/d/R4e"
@@ -17,15 +17,21 @@ private struct SupportCard: View {
             Text("Thank you to everyone who helps Thoughts grow.\nWant to see your name here?")
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                supportButton("GitHub Sponsors", logo: "GitHubHeart", logoColor: Color(red: 0.86, green: 0.38, blue: 0.64), fill: Color(red: 0.14, green: 0.16, blue: 0.18), url: URL(string: SupportLinks.gitHub))
-                supportButton("Tribute", logo: "TributeLogo", fill: Color(red: 0, green: 0.48, blue: 1), url: URL(string: SupportLinks.tribute))
-            }
+            SupportButtons()
         }
         .foregroundStyle(.primary)
         .padding(20)
         .frame(maxWidth: .infinity, minHeight: BoardViewModel.minCardSize, maxHeight: .infinity, alignment: .topLeading)
         .background(CardSurfaceBackground())
+    }
+}
+
+private struct SupportButtons: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            supportButton("GitHub Sponsors", logo: "GitHubHeart", logoColor: Color(red: 0.86, green: 0.38, blue: 0.64), fill: Color(red: 0.14, green: 0.16, blue: 0.18), url: URL(string: SupportLinks.gitHub))
+            supportButton("Tribute", logo: "TributeLogo", fill: Color(red: 0, green: 0.48, blue: 1), url: URL(string: SupportLinks.tribute))
+        }
     }
 
     /// Кнопка в цветах сервиса, с его логотипом (Support.xcassets — в сборку для App Store не входит).
@@ -68,8 +74,13 @@ private struct SupportButtonStyle: ButtonStyle {
 
 #endif
 
-/// Settings → About: карточки с именами тех, кто поддержал. Карточка с кнопками — только вне App Store.
+/// Settings → About: кнопки поддержки (только вне App Store) и Hall of Fame — имена
+/// тех, кто поддержал.
 struct ThanksListSection: View {
+    /// Hall of Fame отложен, пока имён мало (решение автора). Включить — true; раздел вернётся
+    /// в обе версии.
+    static let showsNames = false
+
     struct Supporter {
         let name: String
         /// Когда добавлен, как на карточке: «Dec 22, 2026».
@@ -85,6 +96,18 @@ struct ThanksListSection: View {
 
     var body: some View {
         // Карточки — в заголовке раздела: только он рисуется прямо на фоне настроек, без контейнера.
+        if Self.showsNames {
+            hallOfFame
+        } else {
+            #if DIRECT || DEBUG
+            Section {
+                LabeledContent("Thank you to everyone who helps Thoughts grow.") { SupportButtons() }
+            }
+            #endif
+        }
+    }
+
+    private var hallOfFame: some View {
         Section {
         } header: {
             VStack(alignment: .leading, spacing: 18) {
