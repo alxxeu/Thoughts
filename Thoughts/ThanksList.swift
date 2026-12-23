@@ -116,9 +116,13 @@ struct ThanksListSection: View {
 
 /// Звёздное поле за содержимым About: стоит у нижнего края окна и не прокручивается, к верху тает.
 struct AboutStarField: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        // .primary, а не белый: в светлой теме белых звёзд не видно.
-        StarFieldCanvas(color: .primary)
+        Group {
+            // В светлой теме белых звёзд не видно.
+            if colorScheme == .light { StarFieldCanvas().colorInvert() } else { StarFieldCanvas() }
+        }
             .frame(height: 400)
             .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
             .allowsHitTesting(false)

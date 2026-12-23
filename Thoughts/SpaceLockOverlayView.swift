@@ -18,7 +18,7 @@ struct SpaceLockOverlayView: View {
             CardSurfaceBackground(cornerRadius: 0, usesGlassEffect: false)
                 .ignoresSafeArea()
 
-            StarFieldCanvas()
+            StarFieldCanvas(isSparse: true)
                 .ignoresSafeArea()
 
             VStack(spacing: 18) {
