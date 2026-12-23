@@ -589,6 +589,10 @@ struct SpaceToolbar: View {
         withAnimation(panelSpring) {
             // Свечение по краям, как у карточки от агента, — до первого касания.
             let card = viewModel.addCard(at: origin, size: size, text: WhatsNew.cardText(for: note))
+            if note.isUnderSpoiler {
+                card.privacyMode = .spoiler
+                viewModel.saveImmediately()
+            }
             viewModel.aiHighlightedCardIDs.insert(card.id)
             whatsNewNote = nil
         }

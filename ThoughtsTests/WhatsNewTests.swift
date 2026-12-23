@@ -33,6 +33,15 @@ struct WhatsNewTests {
         #expect(WhatsNew.markdown(for: note) == "# What\u{2019}s new in 2.0\n\n## New\n- **A**\n- B\n\n--\n\n> C\n>\n> D")
     }
 
+    @Test func plainSectionHasNoBullets() {
+        let note = ReleaseNote(version: "2.0", sections: [
+            .init(title: "Note", items: ["A"]),
+            .init(title: "Snow", items: ["B"], isPlain: true),
+            .init(title: "New", items: ["C"])
+        ])
+        #expect(WhatsNew.markdown(for: note) == "# What\u{2019}s new in 2.0\n\n> A\n\n## Snow\nB\n\n--\n\n## New\n- C")
+    }
+
     @Test func noteWithBoardBecomesKanban() throws {
         let note = ReleaseNote(version: "2.0", sections: [], board: [
             .init(title: "New", items: ["A", "B"]),

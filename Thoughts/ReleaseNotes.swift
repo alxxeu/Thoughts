@@ -6,6 +6,8 @@ struct ReleaseNote: Identifiable {
     struct Section: Identifiable {
         let title: String
         let items: [String]
+        /// Обычным текстом, без маркеров списка.
+        var isPlain = false
         var id: String { title }
     }
 
@@ -14,35 +16,38 @@ struct ReleaseNote: Identifiable {
     /// Короткая версия для карточки What’s new — канбан-доской: колонка на раздел,
     /// плитка на пункт (простой текст, без Markdown). nil — карточка-текст.
     var board: [Section]? = nil
+    /// Карточка What’s new появляется под Spoiler.
+    var isUnderSpoiler = false
     var id: String { version }
 }
 
 enum ReleaseNotes {
     static let surveyURL = "https://forms.gle/pqE6YdoqaB8SZjZKA"
 
-    /// Hall of Fame — цитатой в самом верху, на двух языках, как опрос в 1.6. Благодарность
-    /// со ссылками на поддержку — только вне App Store (правило 3.1.1).
-    #if DIRECT
-    private static let hallOfFame17: [ReleaseNote.Section] = [.init(title: "Note", items: [
-        "**Hall of Fame.**",
-        "Thank you for using and supporting Thoughts, I\u{2019}m truly grateful to you. If you\u{2019}d like to help Thoughts grow, you can do it here: [GitHub Sponsors](\(SupportLinks.gitHub)) or [Tribute](\(SupportLinks.tribute)). The names of those who support Thoughts live in the Hall of Fame in Settings.",
-        "Спасибо, что пользуетесь Thoughts и поддерживаете его, я искренне вам благодарен. Если хотите помочь Thoughts расти, это можно сделать здесь: [GitHub Sponsors](\(SupportLinks.gitHub)) или [Tribute](\(SupportLinks.tribute)). Имена тех, кто поддержал Thoughts, живут в Зале славы в Настройках."
-    ])]
-    #else
-    private static let hallOfFame17: [ReleaseNote.Section] = [.init(title: "Note", items: [
-        "**Hall of Fame.**",
-        "The names of everyone who helped and supported Thoughts now live in the Hall of Fame in Settings.",
-        "Имена всех, кто помог проекту и поддержал его, теперь живут в Зале славы в Настройках."
-    ])]
-    #endif
+    /// Поздравление с праздниками — цитатой в самом верху, на двух языках, как опрос в 1.6.
+    /// Просьба о поддержке — только вне App Store (правило 3.1.1).
+    private static let holidays17: ReleaseNote.Section = {
+        var english = "**Happy New Year and happy holidays!** Thoughts 1.7 is a big release to close the year. Thank you for spending it with Thoughts. I wish you warm holidays and plenty of good ideas."
+        var russian = "**С Новым годом и праздниками!** Thoughts 1.7 \u{2014} крупный релиз под конец года. Спасибо, что провели его вместе с Thoughts. Желаю вам тёплых праздников и много хороших идей."
+        #if DIRECT
+        english += " If you\u{2019}d like to give me a New Year\u{2019}s gift, you can support my work here: [GitHub Sponsors](\(SupportLinks.gitHub)) or [Tribute](\(SupportLinks.tribute))."
+        russian += " Если хотите сделать мне новогодний подарок, поддержать меня можно здесь: [GitHub Sponsors](\(SupportLinks.gitHub)) или [Tribute](\(SupportLinks.tribute))."
+        #endif
+        return .init(title: "Note", items: [english, russian])
+    }()
 
     static let all: [ReleaseNote] = [
-        ReleaseNote(version: "1.7", sections: hallOfFame17 + [
+        ReleaseNote(version: "1.7", sections: [
+            holidays17,
+            .init(title: "Snowfall!", items: [
+                "We\u{2019}ve added a little holiday to your Spoiler and Lock cards. You can bring the stars back in Settings \u{2192} Appearance, but remember: the snow only lasts until the end of January."
+            ], isPlain: true),
             .init(title: "New", items: [
                 "**Agents** \u{2014} connect Claude, Cursor or any other agent that supports MCP. It can read, create, edit, move and archive your cards. Turn it on in Settings \u{2192} Agents; each new agent asks for your permission first.",
                 "Agents never see protected Spaces or cards with Spoiler or Lock, and the previous version of an edited card waits in the Archive."
             ]),
             .init(title: "Improved", items: [
+                "**Faster and lighter** \u{2014} Spaces with kanban boards open about three times faster, and starry Spoiler and Lock cards use almost no CPU.",
                 "**Stronger locks** \u{2014} protected Spaces lock and revealed Spoiler and Lock cards hide as soon as your Mac sleeps or its screen locks, unless Auto-Lock is set to \u{2318}L only. Every five wrong passcodes in a row add a pause.",
                 "Thoughts asks for Touch ID or your Mac password before a change that could weaken your locks: replacing locked cards from a backup, turning iCloud sync on or off, restoring or deleting hidden cards in the Archive.",
                 "A link that leads to a file or another app asks before it opens.",
@@ -56,9 +61,10 @@ enum ReleaseNotes {
             .init(title: "Fixed", items: [
                 "The Archive no longer shows the text of cards from locked Spaces.",
                 "Renaming a Space or changing a tag on another Mac no longer removes a lock.",
-                "Damaged or oversized backups and unusual text no longer crash or freeze the app."
+                "Damaged or oversized backups and unusual text no longer crash or freeze the app.",
+                "A kanban board no longer spills out of a narrow card when you add columns."
             ])
-        ]),
+        ], isUnderSpoiler: true), // под снегом
         ReleaseNote(version: "1.6", sections: [
             // Опрос — цитатой в самом верху, на двух языках: остальная заметка на английском.
             .init(title: "Note", items: [
@@ -229,8 +235,10 @@ struct ReleaseNotesView: View {
                                         .foregroundStyle(.secondary)
                                     ForEach(section.items, id: \.self) { item in
                                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                            Text("\u{2022}")
-                                                .foregroundStyle(.secondary)
+                                            if !section.isPlain {
+                                                Text("\u{2022}")
+                                                    .foregroundStyle(.secondary)
+                                            }
                                             // Пункты — в Markdown карточек (для What’s new), здесь без разметки;
                                             // ссылки (опрос) — кликабельные.
                                             Text(item.contains("](")
@@ -323,7 +331,7 @@ enum WhatsNew {
             // Пустая строка цитаты между пунктами: абзацы (например, опрос на двух языках) не слипаются.
             section.title == "Note"
                 ? section.items.map { "> \($0)" }.joined(separator: "\n>\n")
-                : (["## \(section.title)"] + section.items.map { "- \($0)" }).joined(separator: "\n")
+                : (["## \(section.title)"] + section.items.map { section.isPlain ? $0 : "- \($0)" }).joined(separator: "\n")
         }
         // Разделитель — между разделами, но не после цитаты: она и так отделена своей плашкой.
         var text = "# What\u{2019}s new in \(note.version)"

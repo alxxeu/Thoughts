@@ -44,6 +44,10 @@ Locks got stronger: protected Spaces and revealed private cards hide when
 your Mac sleeps or its screen locks, repeated wrong passcodes add a pause,
 and changes that could weaken a lock ask for Touch ID or your Mac password.
 
+Spaces with kanban boards open about three times faster, and starry
+Spoiler and Lock cards use almost no CPU. Until the end of January it snows
+on them instead; the switch is in Settings → Appearance.
+
 ## Plugins
 
 Community plugins — fonts, colors, canvas patterns, themes and
