@@ -33,6 +33,19 @@ struct AppearanceSettingsTab: View {
                 Text("Auto follows your Mac's system appearance.")
             }
 
+            // Временно, пропадает вместе со снегом (SnowLoop.swift).
+            if StarLoop.isSnowSeason() {
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { settings.showsSnow },
+                        set: { settings.showsSnow = $0 }
+                    )) {
+                        Text("Snow")
+                        Text("Snowflakes instead of stars on hidden cards, until the end of January")
+                    }
+                }
+            }
+
             Section("Cards") {
                 // Темы из плагинов: выбор применяет шрифт, цвет и паттерн разом.
                 if !ThemeOption.plugins.isEmpty {
