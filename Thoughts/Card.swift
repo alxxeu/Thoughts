@@ -35,7 +35,7 @@ final class Card: Identifiable, Codable {
     var text: String = ""
     var tagColor: CardTagColor? = nil
     var privacyMode: CardPrivacyMode = .none
-    /// true для карточек, созданных Ask AI/Summarize/Extract — в
+    /// true для карточек, созданных агентами (раньше — Ask AI) — в
     /// отличие от aiHighlightedCardIDs в BoardViewModel (временная подсветка,
     /// гаснет по клику, не персистится), это постоянная, сохранённая метка:
     /// такая карточка навсегда помечена маленькой иконкой sparkle. См. CardView.
@@ -84,8 +84,11 @@ final class Card: Identifiable, Codable {
     required init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
-        position = try container.decode(CGPoint.self, forKey: .position)
-        size = try container.decode(CGSize.self, forKey: .size)
+        let position = try container.decode(CGPoint.self, forKey: .position)
+        let size = try container.decode(CGSize.self, forKey: .size)
+        // Огромная карточка (например, из старого импорта) роняла бы приложение при каждом запуске.
+        self.position = CGPoint(x: BoardLimits.position(position.x), y: BoardLimits.position(position.y))
+        self.size = CGSize(width: min(size.width, BoardLimits.cardSize), height: min(size.height, BoardLimits.cardSize))
         tagColor = try container.decodeIfPresent(CardTagColor.self, forKey: .tagColor)
         privacyMode = try container.decodeIfPresent(CardPrivacyMode.self, forKey: .privacyMode) ?? .none
 

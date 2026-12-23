@@ -258,7 +258,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DesktopSpaceBarPanel.shared.attach(viewModel: viewModel)
             QuickCaptureController.shared.start(viewModel: viewModel)
             CloudSyncEngine.shared.start(viewModel: viewModel)
+            AgentServer.shared.start(viewModel: viewModel)
+            KeychainSync.removeOldAIKeys()
+            #if !DEBUG
+            // Не в Debug: запуск тестов стирал бы старые копии разработчика.
+            AutomaticBackups.pruneOldBackups()
+            #endif
             registerSpaceHotKeys(viewModel)
+            lockSpacesWhenAway(viewModel)
         }
         interactionMonitor = NSEvent.addLocalMonitorForEvents(
             matching: [
@@ -312,7 +319,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "OK")
         alert.addButton(withTitle: "Show in Finder")
         if alert.runModal() == .alertSecondButtonReturn {
-            NSWorkspace.shared.activateFileViewerSelecting([url])
+            // В файле открытый текст всех карточек, в том числе запертых.
+            viewModel?.authenticateWithTouchID(reason: "show the file with your cards") { success in
+                if success { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+            }
         }
     }
 
@@ -441,6 +451,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             finderIsActive: NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.finderBundleID,
             viewModel: viewModel
         )
+    }
+
+    /// Сон, блокировка экрана и смена пользователя запирают Spaces сразу, не дожидаясь Auto-Lock.
+    private func lockSpacesWhenAway(_ viewModel: BoardViewModel) {
+        let lock: @Sendable (Notification) -> Void = { _ in
+            MainActor.assumeIsolated { viewModel.lockAwaySpaces() }
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main, using: lock)
+        workspace.addObserver(forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main, using: lock)
+        // Публичного события блокировки экрана нет, это имя не документировано.
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main, using: lock)
     }
 
     private static let finderBundleID = "com.apple.finder"

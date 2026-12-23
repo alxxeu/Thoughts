@@ -1,15 +1,14 @@
 import SwiftUI
 import AppKit
 
-/// Простой многострочный ввод для панели Ask AI (и Quick Capture, см.
-/// QuickCapturePanel.swift) — не через SwiftUI
+/// Простой многострочный ввод для Quick Capture (см.
+/// QuickCapturePanel.swift): Return отправляет, Shift+Return — новая строка.
+/// Не через SwiftUI
 /// TextEditor (у него нет способа перехватить именно Return/Shift+Return
 /// по отдельности), а через свой NSTextView, как уже сделано для карточек
 /// в CardTextView.swift.
-private final class AIPromptNSTextView: NSTextView {
+private final class PromptNSTextView: NSTextView {
     var onSend: (() -> Void)?
-    /// nil — по настройке Settings → AI.
-    var sendKeyBinding: AISendKeyBinding?
     /// nil — обычное поведение NSTextView (Escape уходит в complete:).
     var onEscape: (() -> Void)?
     /// ⌥↓ — 1, ⌥↑ — -1. nil — стрелки как обычно (абзацы).
@@ -38,27 +37,23 @@ private final class AIPromptNSTextView: NSTextView {
             return
         }
 
-        let isShiftHeld = event.modifierFlags.contains(.shift)
-        let sendsOnShift = (sendKeyBinding ?? AISettings.shared.sendKeyBinding) == .shiftReturnSends
-        if isShiftHeld == sendsOnShift {
-            onSend?()
-        } else {
+        if event.modifierFlags.contains(.shift) {
             super.keyDown(with: event)
+        } else {
+            onSend?()
         }
     }
 }
 
-struct AIPromptTextView: NSViewRepresentable {
+struct PromptTextView: NSViewRepresentable {
     @Binding var text: String
-    /// true → просит взять фокус (напр. в момент открытия панели Ask AI).
+    /// true → просит взять фокус (в момент открытия панели).
     /// Не двусторонний — обратной связи "фокус потерян" здесь не нужно,
     /// закрытие панели по клику вовне решается отдельно через .clearTextSelection.
     var shouldFocus: Bool
     var onSend: () -> Void
     var font: NSFont = .systemFont(ofSize: 13)
     var textColor: NSColor = NSColor.white.withAlphaComponent(0.85)
-    /// nil — по настройке Settings → AI (панели Ask AI).
-    var sendKeyBinding: AISendKeyBinding? = nil
     var onEscape: (() -> Void)? = nil
     var onOptionArrow: ((Int) -> Void)? = nil
 
@@ -69,7 +64,7 @@ struct AIPromptTextView: NSViewRepresentable {
         scrollView.hasHorizontalScroller = false
         scrollView.borderType = .noBorder
 
-        let textView = AIPromptNSTextView()
+        let textView = PromptNSTextView()
         textView.delegate = context.coordinator
         textView.drawsBackground = false
         textView.backgroundColor = .clear
@@ -87,7 +82,6 @@ struct AIPromptTextView: NSViewRepresentable {
         textView.textContainer?.widthTracksTextView = true
         textView.string = text
         textView.onSend = onSend
-        textView.sendKeyBinding = sendKeyBinding
         textView.onEscape = onEscape
         textView.onOptionArrow = onOptionArrow
 
@@ -96,7 +90,7 @@ struct AIPromptTextView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSScrollView, context: Context) {
-        guard let textView = nsView.documentView as? AIPromptNSTextView else { return }
+        guard let textView = nsView.documentView as? PromptNSTextView else { return }
         if textView.string != text {
             // Записи отмен хранят позиции в прежнем тексте (например, до
             // очистки поля после отправки) — к новому их применять нельзя.
@@ -104,7 +98,6 @@ struct AIPromptTextView: NSViewRepresentable {
             textView.string = text
         }
         textView.onSend = onSend
-        textView.sendKeyBinding = sendKeyBinding
         textView.onEscape = onEscape
         textView.onOptionArrow = onOptionArrow
         if textView.font != font { textView.font = font }
@@ -149,7 +142,7 @@ struct AIPromptTextView: NSViewRepresentable {
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
-        var parent: AIPromptTextView
+        var parent: PromptTextView
         var didRequestFocus = false
         var isFocusRequestPending = false
         /// Своя история отмен — не общая с карточками (см.
@@ -160,7 +153,7 @@ struct AIPromptTextView: NSViewRepresentable {
             undoManager
         }
 
-        init(_ parent: AIPromptTextView) {
+        init(_ parent: PromptTextView) {
             self.parent = parent
         }
 

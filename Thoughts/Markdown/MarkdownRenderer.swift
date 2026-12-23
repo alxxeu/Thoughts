@@ -63,7 +63,7 @@ enum MarkdownRenderer {
             let mono = NSFont.monospacedSystemFont(ofSize: typography.font.pointSize * 0.92, weight: .regular)
             switch paragraph.block {
             case .heading(let level):
-                let scale: CGFloat = [1.5, 1.3, 1.15][level - 1]
+                let scale: CGFloat = [1.5, 1.3, 1.15][min(max(level, 1), 3) - 1]
                 paragraphFont = NSFontManager.shared.convert(
                     NSFont(descriptor: typography.font.fontDescriptor, size: typography.font.pointSize * scale) ?? typography.font,
                     toHaveTrait: .boldFontMask
@@ -218,9 +218,19 @@ enum MarkdownRenderer {
             let char = NSRange(location: index, length: 1)
             let font = storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont ?? NSFont.systemFont(ofSize: 15)
             // Глиф скрытого символа — пробел (MarkdownBulletGlyphs), его ширину и гасим.
-            let width = " ".size(withAttributes: [.font: font]).width
+            let width = spaceWidth(font)
             storage.addAttributes([.foregroundColor: NSColor.clear, .kern: -width], range: char)
         }
+    }
+
+    private static var spaceWidths: [NSFont: CGFloat] = [:]
+
+    /// Измерение пробела дорогое, а скрытых символов в длинном тексте сотни — считаем раз на шрифт.
+    private static func spaceWidth(_ font: NSFont) -> CGFloat {
+        if let width = spaceWidths[font] { return width }
+        let width = " ".size(withAttributes: [.font: font]).width
+        spaceWidths[font] = width
+        return width
     }
 
     private static let linkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
@@ -232,6 +242,12 @@ enum MarkdownRenderer {
         guard !trimmed.isEmpty else { return nil }
         let hasScheme = trimmed.range(of: #"^(?:[A-Za-z][A-Za-z0-9+.-]*://|mailto:|tel:)"#, options: .regularExpression) != nil
         return URL(string: hasScheme ? trimmed : "https://" + trimmed)
+    }
+
+    /// Веб, почта и телефон открываются сразу; остальное (файлы, сетевые диски, другие
+    /// приложения) — после вопроса: адрес в карточке скрыт, а текст мог прийти извне.
+    static func opensWithoutAsking(_ url: URL) -> Bool {
+        ["http", "https", "mailto", "tel"].contains(url.scheme?.lowercased() ?? "")
     }
 
     /// Цвет кода — блоков и `инлайн`: нейтральный, светлее/бледнее текста.

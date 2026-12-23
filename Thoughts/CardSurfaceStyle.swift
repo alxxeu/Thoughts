@@ -24,11 +24,11 @@ struct CardSurfaceBackground: View {
     /// общее.
     var tintOpacity: Double = 0.4
     /// Действует только когда includesMaterial == true — какой именно
-    /// Material подложить под тон (напр. панели Ask AI нужен более
+    /// Material подложить под тон (напр. плашкам под панелью Space нужен более
     /// плотный .thickMaterial, а не общий .ultraThinMaterial).
     var materialStyle: Material = .ultraThinMaterial
     /// Материал в светлой теме, если он должен отличаться от materialStyle.
-    /// Панелям Ask AI нужен именно так: .thickMaterial на светлом фоне даёт
+    /// Плашкам под панелью Space нужен именно так: .thickMaterial на светлом фоне даёт
     /// плотную молочную плашку, через которую совсем не читается то, что
     /// под ней. nil — тот же материал, что и в тёмной.
     var lightMaterialStyle: Material? = nil

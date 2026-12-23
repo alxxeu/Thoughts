@@ -69,15 +69,17 @@ struct ICloudSyncSection: View {
 
     private func setEnabled(_ enabled: Bool) {
         guard enabled else {
-            confirmOwnerIfLocksDependOnSync(reason: "turn off iCloud sync") {
+            confirmOwnerIfLocked(reason: "turn off iCloud sync") {
                 CloudSyncEngine.shared.disable()
             }
             return
         }
-        isWorking = true
-        Task {
-            await CloudSyncEngine.shared.enable()
-            isWorking = false
+        confirmOwnerIfLocked(reason: "turn on iCloud sync") {
+            isWorking = true
+            Task {
+                await CloudSyncEngine.shared.enable(ownerConfirmed: true)
+                isWorking = false
+            }
         }
     }
 
@@ -91,7 +93,7 @@ struct ICloudSyncSection: View {
         alert.buttons.first?.hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
-        confirmOwnerIfLocksDependOnSync(reason: "delete your Thoughts from iCloud") {
+        confirmOwnerIfLocked(reason: "delete your Thoughts from iCloud") {
             isWorking = true
             Task {
                 _ = await CloudSyncEngine.shared.deleteCloudData()
@@ -100,12 +102,10 @@ struct ICloudSyncSection: View {
         }
     }
 
-    /// Без passcode на этом Mac Space Lock держится только синком (см.
-    /// BoardViewModel.isSpaceLockEnforced) — выключение синка открыло бы
-    /// защищённые Spaces, поэтому сначала подтверждаем, что это владелец.
-    private func confirmOwnerIfLocksDependOnSync(reason: String, then action: @escaping () -> Void) {
-        guard viewModel.workspaces.contains(where: \.isProtected),
-              !viewModel.securitySettings.isPasscodeEnabled else {
+    /// Синк меняет passcode (iCloud Keychain) и уносит запертые карточки в iCloud, а без
+    /// passcode на этом Mac Space Lock держится только им — сначала подтверждаем владельца.
+    private func confirmOwnerIfLocked(reason: String, then action: @escaping () -> Void) {
+        guard viewModel.hasLocks else {
             action()
             return
         }

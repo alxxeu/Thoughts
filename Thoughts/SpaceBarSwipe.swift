@@ -224,6 +224,7 @@ private struct DesktopSpaceBarView: View {
     /// Оттяжка точки (−1…1); после смены Space сбрасывается без анимации — точка уже «дотянулась».
     @State private var dotPull: CGFloat = 0
     @State private var isHovering = false
+    private var isActive: Bool { isHovering || swipeRaw != 0 }
 
     private var inkNSColor: NSColor { viewModel.appearanceSettings.cardTypography.color.withAlphaComponent(1) }
     private var ink: Color { Color(nsColor: inkNSColor) }
@@ -237,6 +238,9 @@ private struct DesktopSpaceBarView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 5)
         .background(Capsule().fill(.ultraThinMaterial).overlay(Capsule().fill(SpaceBarStyle.tint(ink: inkNSColor, isDark: colorScheme == .dark))))
+        // В покое не отвлекает от стола; под курсором и во время свайпа — в полную силу.
+        .opacity(isActive ? 1 : 0.4)
+        .animation(.easeOut(duration: 0.2), value: isActive)
         // Точки под капсулой, как на Spaces: по наведению и во время свайпа; на столе горит «стол».
         .overlay(alignment: .bottom) { dots.offset(y: 12) }
         // Жест не привязан к капсуле: ловит и вокруг неё.
@@ -250,12 +254,15 @@ private struct DesktopSpaceBarView: View {
         // Запас под «резинку» и точки снизу, иначе панель обрежется границей окна.
         .padding(.horizontal, SpaceBarSwipe.maxPull + 24)
         .padding(.vertical, 24)
+        // Панель прячется прямо под курсором, и «курсор ушёл» не приходит: иначе в следующий
+        // раз она появилась бы уже активной.
+        .onChange(of: viewModel.desktopOverlay.isDesktopModeActive) { isHovering = false }
     }
 
     private var dots: some View {
         SpaceBarDots(activeSlot: nil, hasDesktop: true, ink: ink, pull: dotPull)
-            .opacity(isHovering || swipeRaw != 0 ? 1 : 0)
-            .animation(.easeOut(duration: 0.15), value: isHovering || swipeRaw != 0)
+            .opacity(isActive ? 1 : 0)
+            .animation(.easeOut(duration: 0.15), value: isActive)
             .allowsHitTesting(false)
     }
 

@@ -74,7 +74,15 @@ struct SettingsView: View {
             set: { if let tab = $0 { SettingsNavigation.shared.selectedTab = tab } }
         )) {
             ForEach(SettingsNavigation.Tab.visible, id: \.self) { tab in
-                Label(Self.title(for: tab), systemImage: Self.symbol(for: tab))
+                // Не Label: в боковой панели он красит иконку в серый.
+                HStack(spacing: 8) {
+                    Image(systemName: Self.symbol(for: tab))
+                        .font(.system(size: 13))
+                        .frame(width: 18)
+                        .accessibilityHidden(true)
+                    Text(Self.title(for: tab))
+                        .font(.system(size: 13, weight: tab == SettingsNavigation.shared.selectedTab ? .semibold : .regular))
+                }
                     .badge(tab == .about && UpdateNotice.shared.availableVersion != nil ? Text("\u{25CF}") : nil)
                     .tag(tab)
             }
@@ -92,7 +100,7 @@ struct SettingsView: View {
         case .appearance: AppearanceSettingsTab(settings: viewModel.appearanceSettings)
         case .security: SecuritySettingsTab(viewModel: viewModel)
         case .shortcuts: ShortcutsSettingsTab()
-        case .ai: AISettingsTab()
+        case .agents: AgentsSettingsTab()
         case .plugins: PluginsSettingsTab()
         case .archive: ArchiveSettingsTab(viewModel: viewModel)
         case .about: aboutTab
@@ -105,7 +113,7 @@ struct SettingsView: View {
         case .appearance: return "Appearance"
         case .security: return "Security"
         case .shortcuts: return "Shortcuts"
-        case .ai: return "AI"
+        case .agents: return "Agents"
         case .plugins: return "Plugins"
         case .archive: return "Archive"
         case .about: return "About"
@@ -114,14 +122,14 @@ struct SettingsView: View {
 
     private static func symbol(for tab: SettingsNavigation.Tab) -> String {
         switch tab {
-        case .general: return "gearshape.fill"
-        case .appearance: return "paintbrush.fill"
-        case .security: return "shield.lefthalf.filled"
-        case .shortcuts: return "command.square.fill"
-        case .ai: return symbol("sparkles.2", fallback: "sparkles")
-        case .plugins: return "puzzlepiece.extension.fill"
-        case .archive: return "archivebox.fill"
-        case .about: return symbol("info.app.fill", fallback: "info.circle.fill")
+        case .general: return "gearshape"
+        case .appearance: return "paintbrush"
+        case .security: return "shield"
+        case .shortcuts: return "command.square"
+        case .agents: return symbol("sparkles.2", fallback: "sparkles")
+        case .plugins: return "puzzlepiece.extension"
+        case .archive: return "archivebox"
+        case .about: return symbol("info.app", fallback: "info.circle")
         }
     }
 
@@ -183,7 +191,6 @@ struct SettingsView: View {
             Form {
                 Section {
                     LabeledContent("Version", value: appVersion)
-                    LabeledContent("Author", value: "Aleksei Trofimov")
                     SettingsRowButton(title: "Release Notes\u{2026}") {
                         isShowingReleaseNotes = true
                     }
@@ -191,37 +198,21 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Link(destination: URL(string: "https://github.com/alxxeu/Thoughts")!) {
-                        HStack {
-                            Text("GitHub")
-                            Spacer()
-                            Image(systemName: "arrow.up.right")
-                                .foregroundStyle(.secondary)
+                    LabeledContent("Aleksei Trofimov") {
+                        HStack(spacing: 8) {
+                            Link("GitHub", destination: URL(string: "https://github.com/alxxeu/Thoughts")!)
+                            Link("Email", destination: URL(string: "mailto:alxxeu.dev@proton.me")!)
+                                .help("alxxeu.dev@proton.me")
                         }
+                        .buttonStyle(.bordered)
                     }
-                    Link(destination: URL(string: "https://t.me/thoughtsapp")!) {
-                        HStack {
-                            Text("Telegram Channel")
-                            Spacer()
-                            Image(systemName: "arrow.up.right")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Link(destination: URL(string: "mailto:alxxeu.dev@proton.me")!) {
-                        HStack {
-                            Text("Email")
-                            Spacer()
-                            Text("alxxeu.dev@proton.me")
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "arrow.up.right")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                } footer: {
-                    Text("Follow for updates and release notes.")
                 }
+
+                ThanksListSection()
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(alignment: .bottom) { AboutStarField() }
             .sheet(isPresented: $isShowingReleaseNotes) {
                 ReleaseNotesView()
             }
@@ -231,7 +222,7 @@ struct SettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 
-    /// sparkles.2 есть с macOS 26, info.app.fill — с macOS 27; на старых
+    /// sparkles.2 есть с macOS 26, info.app — с macOS 27; на старых
     /// системах вкладка осталась бы без иконки.
     private static func symbol(_ name: String, fallback: String) -> String {
         NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil ? name : fallback

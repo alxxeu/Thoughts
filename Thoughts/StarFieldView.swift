@@ -53,137 +53,250 @@ private struct DefaultPointerStyleModifier: ViewModifier {
     }
 }
 
-/// Не private — переиспользуется и в SpaceLockOverlayView (полноэкранная
-/// блокировка Space), не только в оверлее заметки.
+/// Звёздное поле: готовый ролик по кругу (StarLoop), кадры листает сама система — приложение
+/// на звёздах процессор не тратит. Общее для карточек, Space Lock и About.
 struct StarFieldCanvas: View {
-    /// "Паспорт" звезды — то, что зависит только от её номера, а не от
-    /// времени: стартовая точка, скорость, размер, фаза мерцания, базовая
-    /// яркость. Раньше пересчитывалось заново на каждом кадре (до 120
-    /// раз/сек на ProMotion) для каждой видимой Spoiler/Lock карточки —
-    /// это чистые константы, посчитать нужно один раз и переиспользовать.
-    private struct StarIdentity {
-        let xFrac: Double
-        let yFrac: Double
-        let speed: Double
-        let starSize: Double
-        let twinklePhase: Double
-        let baseOpacity: Double
-    }
-
-    private static let maxStarCount = 300
-    /// Общее поле — сетка клеток 40×40 pt (1 звезда на 1600 pt², как у поля карточки);
-    /// у каждой клетки звезда из таблицы по хешу клетки. Поле бесконечное, без повторов.
-    private static let cell: CGFloat = 40
-    private static let tableCount = 625
-
-    /// Общий на все карточки/процесс массив — детерминированная функция от
-    /// индекса, так что карточкам с одинаковым числом звёзд не нужно иметь
-    /// каждой свою копию.
-    private static let starIdentities: [StarIdentity] = (0..<tableCount).map { i in
-        let seed1 = sin(Double(i) * 12.9898 + 1.0) * 43758.5453
-        let seed2 = cos(Double(i) * 78.2330 + 2.0) * 43758.5453
-        let seed3 = sin(Double(i) * 45.1640 + 3.0) * 12345.6789
-        let seed4 = cos(Double(i) * 91.8270 + 4.0) * 65432.1098
-        let seed5 = sin(Double(i) * 33.4560 + 5.0) * 98765.4321
-
-        let xFrac = seed1 - floor(seed1)
-        let yFrac = seed2 - floor(seed2)
-        let speed = 0.3 + (seed3 - floor(seed3)) * 0.5
-        let sizeFrac = seed4 - floor(seed4)
-        let twinklePhase = (seed5 - floor(seed5)) * .pi * 2
-        let starSize = 1.0 + sizeFrac * 1.0
-        let baseOpacity = 0.35 + (seed2 - floor(seed2)) * 0.45
-
-        return StarIdentity(
-            xFrac: xFrac,
-            yFrac: yFrac,
-            speed: speed,
-            starSize: starSize,
-            twinklePhase: twinklePhase,
-            baseOpacity: baseOpacity
-        )
-    }
-
-    /// Положение этого поля на общем холсте (карточка в координатах холста). Тогда звёзды
-    /// берутся из одного виртуального поля на весь холст: у соседних карточек рисунок
-    /// разный и продолжается на стыках, а при перетаскивании звёзды скользят под
-    /// карточкой, как в пустоте. nil — своё поле от нуля (Space Lock на весь экран).
-    var origin: CGPoint? = nil
+    /// Положение этого поля на общем холсте (карточка в координатах холста): у соседних карточек
+    /// рисунок разный и продолжается на стыках, а при перетаскивании звёзды скользят под
+    /// карточкой, как в пустоте.
+    var origin: CGPoint = .zero
+    /// Редкие звёзды — для Space Lock на весь экран.
+    var isSparse = false
 
     var body: some View {
-        // 24 кадра/сек вместо частоты экрана (до 120 Гц) — движение
-        // медленное, разницы на глаз нет, а работы в 3-5 раз меньше.
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0)) { timeline in
-            Canvas { context, size in
-                let now = timeline.date.timeIntervalSinceReferenceDate
+        StarLoopRepresentable(loop: .current(isSparse: isSparse, showsSnow: AppearanceSettings.shared.showsSnow), origin: origin)
+    }
+}
 
-                // Фиксированная плотность: 1 звезда примерно на каждые 1600 px²,
-                // с верхним пределом — на очень крупных заблокированных
-                // карточках (можно растянуть почти на весь холст) иначе
-                // получались бы тысячи звёзд без заметной визуальной разницы.
-                let area = size.width * size.height
-                let starCount = min(Self.maxStarCount, max(6, Int(area / 1600)))
-                let isShared = origin != nil
-                let o = origin ?? .zero
-                let cell = Self.cell
-                let cx = isShared ? Int(floor((o.x - 8) / cell))...Int(floor((o.x + size.width + 8) / cell)) : 0...0
-                let cy = isShared ? Int(floor((o.y - 10) / cell))...Int(floor((o.y + size.height + 10) / cell)) : 0...0
+private struct StarLoopRepresentable: NSViewRepresentable {
+    let loop: StarLoop
+    let origin: CGPoint
 
-                // Группируем звёзды по округлённой прозрачности и заливаем
-                // каждую группу одним вызовом — вместо отдельного
-                // context.fill() на каждую из (до 300) звёзд на каждый
-                // кадр, теперь не больше ~9 вызовов (число шагов яркости).
-                // context.fill — это смена состояния графического контекста,
-                // а не просто геометрия, так что именно число вызовов, а не
-                // число точек в path, определяет стоимость кадра.
-                var pathsByOpacityStep: [Int: Path] = [:]
+    func makeNSView(context: Context) -> StarLoopView { StarLoopView(loop: loop) }
+    func updateNSView(_ view: StarLoopView, context: Context) {
+        view.origin = origin
+        view.loop = loop
+    }
+}
 
-                if isShared {
-                    for gx in cx {
-                        for gy in cy {
-                            let hash = (gx &* 73856093) ^ (gy &* 19349663)
-                            let star = Self.starIdentities[abs(hash % Self.tableCount)]
-                            let xPos = (CGFloat(gx) + star.xFrac) * cell - o.x + cos(now * star.speed * 1.2 + star.yFrac * 10) * 4.0
-                            let yPos = (CGFloat(gy) + star.yFrac) * cell - o.y + sin(now * star.speed * 1.8 + star.xFrac * 10) * 7.0
-                            guard xPos > -8, xPos < size.width + 8, yPos > -10, yPos < size.height + 10 else { continue }
-                            let twinkle = sin(now * star.speed * 2.5 + star.twinklePhase) * 0.25
-                            let opacityStep = Int((max(0.15, min(0.95, star.baseOpacity + twinkle)) * 10).rounded())
-                            pathsByOpacityStep[opacityStep, default: Path()]
-                                .addEllipse(in: CGRect(x: xPos, y: yPos, width: star.starSize, height: star.starSize))
-                        }
-                    }
+/// Кадры ролика: квадратная плитка, которой замощено поле. Рисуется один раз за запуск, в фоне.
+/// Кадр — только прозрачность (белые звёзды): пустые места система сжимает, весь ролик — несколько МБ.
+nonisolated struct StarLoop {
+    static let fps = 24
+    private static let cell = 40
+    private static let cells = 12
+    static let side = cells * cell
+
+    static let dense = starfield(isSparse: false)
+    static let sparse = starfield(isSparse: true)
+
+    /// Звёзды или, пока идёт зима, снег (SnowLoop.swift).
+    static func current(isSparse: Bool, showsSnow: Bool, date: Date = .now) -> StarLoop {
+        if showsSnow, isSnowSeason(date) { return isSparse ? .sparseSnow : .snow }
+        return isSparse ? .sparse : .dense
+    }
+
+    /// Как плитки ложатся рядом: на весь экран одинаковые соседи выдали бы повтор узора.
+    enum Tiling {
+        case plain
+        /// Повёрнуты и отражены; у краёв плитки звёзд нет.
+        case turned
+        /// Столбцы сдвинуты по высоте и через один отражены: снег всегда падает вниз.
+        case snowfall
+    }
+
+    let duration: Double
+    let tiling: Tiling
+    /// Через сколько кадров шагать, пока работают в другом приложении. Звёзды почти стоят на месте,
+    /// им хватает 12 кадров в секунду; падающий снег на них заметно дёргается.
+    var backgroundStep: Int { tiling == .snowfall ? 1 : 2 }
+    let frames: Task<[CGImage], Never>
+
+    /// `makeDrawing` один раз готовит рисунок, потом он вызывается на каждый кадр (с нескольких потоков).
+    init(duration: Double, tiling: Tiling, makeDrawing: @escaping @Sendable (Double) -> @Sendable (CGContext, Double) -> Void) {
+        self.duration = duration
+        self.tiling = tiling
+        frames = Task.detached(priority: .userInitiated) {
+            let draw = makeDrawing(duration)
+            return await withTaskGroup(of: (Int, CGImage?).self) { group in
+                let count = Int(duration) * Self.fps
+                for index in 0..<count {
+                    group.addTask { (index, Self.frame { draw($0, Double(index) / Double(Self.fps)) }) }
                 }
+                var images = [CGImage?](repeating: nil, count: count)
+                for await (index, image) in group { images[index] = image }
+                return images.compactMap { $0 }
+            }
+        }
+    }
 
-                for i in 0..<(isShared ? 0 : starCount) {
-                    let star = Self.starIdentities[i]
+    /// Кадр плитки; ось y — вниз, как на холсте.
+    private static func frame(_ draw: (CGContext) -> Void) -> CGImage? {
+        guard let context = CGContext(
+            data: nil, width: side * 2, height: side * 2, bitsPerComponent: 8, bytesPerRow: side * 2,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
+        ) else { return nil }
+        context.translateBy(x: 0, y: CGFloat(side * 2))
+        context.scaleBy(x: 2, y: -2)
+        draw(context)
+        return context.makeImage()
+    }
 
-                    // Только это по-настоящему меняется от кадра к кадру —
-                    // текущая позиция и текущая яркость, выведенные из
-                    // фиксированного "паспорта" звезды выше и текущего now.
-                    let yOffset = sin(now * star.speed * 1.8 + star.xFrac * 10) * 7.0
-                    let xOffset = cos(now * star.speed * 1.2 + star.yFrac * 10) * 4.0
+    private static func starfield(isSparse: Bool) -> StarLoop {
+        StarLoop(duration: 12, tiling: isSparse ? .turned : .plain) { duration in
+            let stars = stars(isSparse: isSparse, duration: duration)
+            return { draw(stars, in: $0, time: $1) }
+        }
+    }
 
-                    let xPos = star.xFrac * size.width + xOffset
-                    let rawY = star.yFrac * size.height + yOffset
-                    let yPos = rawY < 0 ? rawY + size.height : rawY.truncatingRemainder(dividingBy: size.height)
+    nonisolated private struct Star {
+        let x, y, size, opacity: Double
+        let xTurn, yTurn, twinkleTurn: Double
+        let xPhase, yPhase, twinklePhase: Double
+    }
 
-                    let twinkle = sin(now * star.speed * 2.5 + star.twinklePhase) * 0.25
-                    let finalOpacity = max(0.15, min(0.95, star.baseOpacity + twinkle))
+    /// Целое число качаний за ролик — последний кадр переходит в первый без скачка.
+    static func looped(_ speed: Double, duration: Double) -> Double {
+        max(1, (speed * duration / (2 * .pi)).rounded()) * 2 * .pi / duration
+    }
 
-                    let rect = CGRect(x: xPos, y: yPos, width: star.starSize, height: star.starSize)
-                    let opacityStep = Int((finalOpacity * 10).rounded())
-                    pathsByOpacityStep[opacityStep, default: Path()].addEllipse(in: rect)
-                }
+    /// По звезде на клетку 40×40 pt, редкие — примерно в каждой третьей и не у края плитки.
+    private static func stars(isSparse: Bool, duration: Double) -> [Star] {
+        (0..<cells * cells).compactMap { index in
+            let i = Double(index)
+            func random(_ step: Double, _ salt: Double) -> Double {
+                let value = sin(i * step + salt) * 43758.5453
+                return value - floor(value)
+            }
+            let x = random(12.9898, 1), y = random(78.2330, 2)
+            let left = (Double(index % cells) + x) * Double(cell), top = (Double(index / cells) + y) * Double(cell)
+            let inner = 10...Double(side) - 10
+            if isSparse, random(27.1710, 6) > 0.35 || !inner.contains(left) || !inner.contains(top) { return nil }
+            let speed = 0.3 + random(45.1640, 3) * 0.5
+            return Star(
+                x: left, y: top, size: 1 + random(91.8270, 4), opacity: 0.35 + y * 0.45,
+                xTurn: looped(speed * 1.2, duration: duration), yTurn: looped(speed * 1.8, duration: duration),
+                twinkleTurn: looped(speed * 2.5, duration: duration),
+                xPhase: y * 10, yPhase: x * 10, twinklePhase: random(33.4560, 5) * .pi * 2
+            )
+        }
+    }
 
-                // Фикс. белый — фон StarFieldOverlayView/SpaceLockOverlayView
-                // больше не переключается в светлый в Light Mode (см.
-                // CardSurfaceStyle), так что звёзды должны оставаться
-                // светлыми в обеих темах, а не следовать .primary.
-                for (opacityStep, path) in pathsByOpacityStep {
-                    context.opacity = Double(opacityStep) / 10
-                    context.fill(path, with: .color(.white))
+    private static func draw(_ stars: [Star], in context: CGContext, time: Double) {
+        let tile = Double(side)
+        for star in stars {
+            let x = star.x + cos(time * star.xTurn + star.xPhase) * 4
+            let y = star.y + sin(time * star.yTurn + star.yPhase) * 7
+            context.setFillColor(gray: 1, alpha: max(0.15, min(0.95, star.opacity + sin(time * star.twinkleTurn + star.twinklePhase) * 0.25)))
+            // Звезда у края плитки видна и с другой стороны — узор без шва.
+            for dx in [-tile, 0, tile] where x + dx > -2 && x + dx < tile {
+                for dy in [-tile, 0, tile] where y + dy > -2 && y + dy < tile {
+                    context.fillEllipse(in: CGRect(x: x + dx, y: y + dy, width: star.size, height: star.size))
                 }
             }
         }
+    }
+}
+
+final class StarLoopView: NSView {
+    var origin = CGPoint.zero { didSet { if origin != oldValue { needsLayout = true } } }
+
+    /// Другой ролик — например, выключили снег.
+    var loop: StarLoop { didSet { if loop.frames != oldValue.frames { showLoop() } } }
+    private var frames: [CGImage] = []
+    private var tiles: [CALayer] = []
+    private var observers: [NSObjectProtocol] = []
+
+    init(loop: StarLoop) {
+        self.loop = loop
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.play() }
+            })
+        }
+        showLoop()
+    }
+
+    /// Плитки — заново: у звёзд и снега они лежат по-разному.
+    private func showLoop() {
+        frames = []
+        tiles.forEach { $0.removeFromSuperlayer() }
+        tiles = []
+        needsLayout = true
+        let loop = loop
+        Task { [weak self] in
+            let frames = await loop.frames.value
+            guard let self, self.loop.frames == loop.frames else { return }
+            self.frames = frames
+            play()
+        }
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    deinit { observers.forEach(NotificationCenter.default.removeObserver) }
+
+    override var isFlipped: Bool { true }
+    /// Клики — карточке под звёздами.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        let side = CGFloat(StarLoop.side)
+        let columns = Int(ceil(bounds.width / side)) + 1
+        // У снега столбцы сдвинуты вверх — нужен ещё один ряд.
+        let rows = Int(ceil(bounds.height / side)) + (loop.tiling == .snowfall ? 2 : 1)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if tiles.count != columns * rows {
+            tiles.forEach { $0.removeFromSuperlayer() }
+            tiles = (0..<columns * rows).map { _ in
+                let tile = CALayer()
+                tile.bounds.size = CGSize(width: side, height: side)
+                layer?.addSublayer(tile)
+                return tile
+            }
+            play()
+        }
+        let firstColumn = Int(floor(origin.x / side))
+        let x = CGFloat(firstColumn) * side - origin.x, y = floor(origin.y / side) * side - origin.y
+        for (index, tile) in tiles.enumerated() {
+            let column = index % columns, row = index / columns
+            tile.position = CGPoint(x: x + (CGFloat(column) + 0.5) * side, y: y + (CGFloat(row) + 0.5) * side)
+            switch loop.tiling {
+            case .plain:
+                break
+            case .snowfall:
+                // Номер столбца — на холсте, а не в карточке: при переносе узор не перескакивает.
+                let number = firstColumn + column
+                tile.position.y += CGFloat((number % 5 + 5) % 5 * 197 % StarLoop.side) - side
+                tile.transform = number % 2 == 0 ? CATransform3DIdentity : CATransform3DMakeScale(-1, 1, 1)
+            case .turned:
+                // Соседи повёрнуты по-разному, каждый второй ряд ещё и отражён.
+                let turn = CATransform3DMakeRotation(CGFloat((column + row) % 4) * .pi / 2, 0, 0, 1)
+                tile.transform = row % 2 == 0 ? turn : CATransform3DScale(turn, -1, 1, 1)
+            }
+        }
+        CATransaction.commit()
+    }
+
+    /// 24 кадра в секунду, а когда работают в другом приложении, у звёзд — 12: каждый второй кадр
+    /// того же ролика. Начало у всех общее, поэтому плитки идут в ногу, а смена частоты не видна.
+    private func play() {
+        guard !frames.isEmpty else { return }
+        let step = NSApp.isActive ? 1 : loop.backgroundStep
+        let fps = Float(StarLoop.fps / step)
+        let animation = CAKeyframeAnimation(keyPath: "contents")
+        animation.values = stride(from: 0, to: frames.count, by: step).map { frames[$0] }
+        animation.calculationMode = .discrete
+        animation.duration = loop.duration
+        animation.repeatCount = .infinity
+        animation.beginTime = 1
+        animation.isRemovedOnCompletion = false
+        animation.preferredFrameRateRange = CAFrameRateRange(minimum: fps, maximum: fps, preferred: fps)
+        tiles.forEach { $0.add(animation, forKey: "stars") }
     }
 }

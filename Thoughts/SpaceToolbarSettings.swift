@@ -4,7 +4,7 @@ import Observation
 /// Иконки капсулы Space, которые можно скрыть. Имя Space и шестерёнка настройки
 /// скрыть нельзя.
 enum ToolbarItem: String, CaseIterable, Identifiable {
-    case askAI, tidyCards, lockSpace, clearSpace, plugins
+    case tidyCards, lockSpace, clearSpace, plugins
 
     /// Пазл Plugins — только в сборке с флагом PLUGINS (плагины отложены).
     static var available: [ToolbarItem] {
@@ -19,7 +19,6 @@ enum ToolbarItem: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .askAI: return "Ask AI"
         case .tidyCards: return "Tidy Cards"
         case .clearSpace: return "Clear Space"
         case .lockSpace: return "Lock Space"
@@ -29,7 +28,6 @@ enum ToolbarItem: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .askAI: return "sparkle"
         case .tidyCards: return "square.grid.2x2.fill"
         case .clearSpace: return "trash.fill"
         case .lockSpace: return "lock.fill"
@@ -68,7 +66,7 @@ final class SpaceToolbarSettings {
     }
 
     /// Поставить иконку на место `index` в видимом ряду `row` (перетаскивание).
-    /// Иконки вне ряда (Plugins без флага, Ask AI при выключенном AI) — в конце.
+    /// Иконки вне ряда (Plugins без флага) — в конце.
     func move(_ item: ToolbarItem, to index: Int, within row: [ToolbarItem]) {
         guard let from = row.firstIndex(of: item) else { return }
         var newRow = row

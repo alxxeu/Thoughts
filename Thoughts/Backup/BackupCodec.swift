@@ -49,6 +49,7 @@ enum BackupCodec {
         case notABackup
         case unsupportedVersion(Int)
         case fileTooLarge
+        case tooManyCards
         case passwordRequired
         case wrongPassword
         case corrupted
@@ -58,6 +59,7 @@ enum BackupCodec {
             case .notABackup: return "This file isn\u{2019}t a Thoughts backup."
             case .unsupportedVersion: return "This backup was made by a newer version of Thoughts. Update the app to import it."
             case .fileTooLarge: return "This file is too large to be a Thoughts backup."
+            case .tooManyCards: return "This backup has more than \(BoardLimits.cardCount) cards, so it can\u{2019}t be imported."
             case .passwordRequired: return "This backup is protected with a password."
             case .wrongPassword: return "The password is incorrect, or the backup is damaged."
             case .corrupted: return "This backup is damaged and can\u{2019}t be read."
@@ -117,7 +119,7 @@ enum BackupCodec {
 
         guard let encryption = envelope.encryption else {
             guard let payload = envelope.payload else { throw BackupError.corrupted }
-            return sanitized(payload)
+            return try sanitized(payload)
         }
 
         guard let password else { throw BackupError.passwordRequired }
@@ -135,24 +137,22 @@ enum BackupCodec {
         guard let snapshot = try? makeDecoder().decode(BoardSnapshot.self, from: plaintext) else {
             throw BackupError.corrupted
         }
-        return sanitized(snapshot)
+        return try sanitized(snapshot)
     }
 
     /// Файл пришёл снаружи — отбрасываем то, что приложение физически не
     /// сможет показать: Spaces вне 1–9, дубли, нечисловую геометрию.
-    private static func sanitized(_ snapshot: BoardSnapshot) -> BoardSnapshot {
+    private static func sanitized(_ snapshot: BoardSnapshot) throws -> BoardSnapshot {
+        guard snapshot.cards.count <= BoardLimits.cardCount else { throw BackupError.tooManyCards }
         var seenSlots = Set<Int>()
-        let workspaces = snapshot.workspaces.filter { (1...9).contains($0.slot) && seenSlots.insert($0.slot).inserted }
+        let workspaces = snapshot.workspaces
+            .filter { (1...9).contains($0.slot) && seenSlots.insert($0.slot).inserted }
+            .map { $0.sanitized() }
 
         var seenIDs = Set<UUID>()
         let cards = snapshot.cards.compactMap { card -> CardRecord? in
             guard (1...9).contains(card.workspaceSlot), seenIDs.insert(card.id).inserted else { return nil }
-            let numbers = [card.x, card.y, card.width, card.height]
-            guard numbers.allSatisfy(\.isFinite) else { return nil }
-            var card = card
-            card.width = max(card.width, BoardViewModel.minCardSize)
-            card.height = max(card.height, BoardViewModel.minCardSize)
-            return card
+            return card.sanitized()
         }
         return BoardSnapshot(workspaces: workspaces, cards: cards)
     }

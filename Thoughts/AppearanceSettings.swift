@@ -29,6 +29,7 @@ final class AppearanceSettings {
     private static let canvasPatternKey = "appearance.canvasPattern"
     private static let patternOpacityKey = "appearance.patternOpacity"
     private static let backgroundKey = "appearance.background"
+    private static let showsSnowKey = "appearance.showsSnow"
     private static let recentTextColorsKey = "appearance.recentTextColors"
     private static let recentBackgroundColorsKey = "appearance.recentFullScreenBackgrounds"
 
@@ -83,6 +84,11 @@ final class AppearanceSettings {
         didSet {
             UserDefaults.standard.set(backgroundID, forKey: Self.backgroundKey)
         }
+    }
+
+    /// Снег вместо звёзд — временно, см. SnowLoop.swift.
+    var showsSnow: Bool {
+        didSet { UserDefaults.standard.set(showsSnow, forKey: Self.showsSnowKey) }
     }
 
     var background: BackgroundChoice { BackgroundChoice.resolve(backgroundID) }
@@ -155,6 +161,7 @@ final class AppearanceSettings {
         textSize = size
         canvasPatternID = defaults.string(forKey: Self.canvasPatternKey) ?? CanvasPattern.defaultID
         backgroundID = defaults.string(forKey: Self.backgroundKey) ?? BackgroundChoice.materialID
+        showsSnow = defaults.object(forKey: Self.showsSnowKey) as? Bool ?? true
         recentTextColorIDs = defaults.stringArray(forKey: Self.recentTextColorsKey) ?? []
         recentBackgroundIDs = defaults.stringArray(forKey: Self.recentBackgroundColorsKey) ?? []
         if defaults.object(forKey: Self.patternOpacityKey) != nil {

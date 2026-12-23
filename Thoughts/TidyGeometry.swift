@@ -15,7 +15,7 @@ enum TidyGeometry {
 
     private static var gap: CGFloat { BoardViewModel.cardGap }
     private static var step: CGFloat { BoardViewModel.cardSizeStep }
-    private static func tiles(_ value: CGFloat) -> Int { max(2, Int(((value + gap) / step).rounded())) }
+    private static func tiles(_ value: CGFloat) -> Int { max(2, Int(((min(value, BoardLimits.cardSize) + gap) / step).rounded())) }
     private static func length(_ tiles: Int) -> CGFloat { CGFloat(tiles) * step - gap }
 
     static func normalizedSizes(_ group: [Item]) -> [UUID: CGSize] {

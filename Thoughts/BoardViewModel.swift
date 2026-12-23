@@ -19,7 +19,6 @@ final class BoardViewModel {
     let securitySettings = SecuritySettings.shared
     let appearanceSettings = AppearanceSettings.shared
     let desktopOverlay = DesktopOverlaySettings.shared
-    let aiSettings = AISettings.shared
 
     /// Слоты защищённых (Workspace.isProtected == true) Space, прошедшие
     /// аутентификацию в ЭТОЙ сессии. Runtime-only, никогда не персистится:
@@ -30,7 +29,7 @@ final class BoardViewModel {
     private var unlockedProtectedSlots: Set<Int> = []
     private var idleLockTasks: [Int: Task<Void, Never>] = [:]
 
-    /// Карточки, созданные Ask AI/Summarize, которые ещё не были
+    /// Карточки, созданные агентами (и What’s new), которые ещё не были
     /// "активированы" явным кликом — см. CardView. Runtime-only, как
     /// unlockedProtectedSlots выше: не персистится и не переживает
     /// перезапуск приложения, но это ОК — постоянная подсветка нужна
@@ -47,8 +46,15 @@ final class BoardViewModel {
     /// Space мог прийти с другого Mac раньше, чем его passcode доехал через
     /// iCloud Keychain (или на этом Mac passcode вообще не включали), и он
     /// не должен открыться ни на мгновение без проверки (fail-closed).
+    /// Синк выключился сам, без владельца, — замки остаются (keepsLocks).
     var isSpaceLockEnforced: Bool {
-        securitySettings.isPasscodeEnabled || CloudSyncSettings.shared.isEnabled
+        securitySettings.isPasscodeEnabled || CloudSyncSettings.shared.isEnabled || CloudSyncSettings.shared.keepsLocks
+    }
+
+    /// Есть защищённые Spaces, а passcode на этом Mac не включён: снять замок или задать
+    /// новый код можно, только подтвердив, что это владелец.
+    var needsOwnerForLocks: Bool {
+        isSpaceLockEnforced && !securitySettings.isPasscodeEnabled && workspaces.contains(where: \.isProtected)
     }
 
     var cards: [Card] {
@@ -64,7 +70,7 @@ final class BoardViewModel {
         activeWorkspace?.name ?? Workspace.defaultName(forSlot: activeSlot)
     }
 
-    private let store = BoardStore.shared
+    private let store: BoardStore
     private var saveTask: Task<Void, Never>?
     /// См. BoardChangeTracker. Не наблюдается: это служебное состояние, не UI.
     @ObservationIgnored private var changeTracker: BoardChangeTracker!
@@ -106,7 +112,10 @@ final class BoardViewModel {
         return max(screen.safeAreaInsets.top, screen.frame.maxY - screen.visibleFrame.maxY)
     }
 
-    init() {
+    /// Своё хранилище и архив передают только тесты.
+    init(store: BoardStore = .shared, archive: CardArchive = CardArchive()) {
+        self.store = store
+        self.archive = archive
         let loaded = store.load()
         workspaces = loaded.workspaces
         cardsByWorkspace = Self.normalizedZOrder(loaded.cardsByWorkspace)
@@ -169,6 +178,21 @@ final class BoardViewModel {
             && !unlockedProtectedSlots.contains(slot)
     }
 
+    /// Прятать ли текст карточки в Settings → Archive: сама приватная или её Space сейчас заперт.
+    /// У прежней версии карточки агента смотрим и на саму карточку: её могли запереть позже.
+    func isHidden(_ item: ArchivedCard) -> Bool {
+        if item.record.privacyMode != CardPrivacyMode.none.rawValue || isLocked(slot: item.slot) { return true }
+        guard let id = item.originalID, let live = locateCard(id: id) else { return false }
+        return live.card.privacyMode != .none || isLocked(slot: live.workspace.slot)
+    }
+
+    /// Задан passcode, есть защищённый Space или карточка с Lock: включать и выключать синк
+    /// может только владелец — синк меняет passcode и уносит карточки в iCloud.
+    var hasLocks: Bool {
+        securitySettings.isPasscodeEnabled || workspaces.contains(where: \.isProtected)
+            || cardsByWorkspace.values.joined().contains { $0.privacyMode == .lock }
+    }
+
     // MARK: - Space Lock
 
     /// Разблокировывает текущий активный Space и запускает его idle-таймер
@@ -210,8 +234,37 @@ final class BoardViewModel {
     /// таймер только активного Space — с другими Space пользователь
     /// физически не может взаимодействовать, пока они не выбраны.
     func recordInteraction() {
+        scheduleIdleHide()
         guard unlockedProtectedSlots.contains(activeSlot) else { return }
         scheduleIdleLock(for: activeSlot)
+    }
+
+    /// Раскрытые карточки Spoiler/Lock (сообщает CardView) — прячутся по тому же времени бездействия.
+    @ObservationIgnored private(set) var revealedCardIDs: Set<UUID> = []
+    @ObservationIgnored private var idleHideTask: Task<Void, Never>?
+
+    func setRevealed(_ isRevealed: Bool, cardID: UUID) {
+        if isRevealed { revealedCardIDs.insert(cardID) } else { revealedCardIDs.remove(cardID) }
+        scheduleIdleHide()
+    }
+
+    private func scheduleIdleHide() {
+        idleHideTask?.cancel()
+        idleHideTask = nil
+        guard !revealedCardIDs.isEmpty, securitySettings.autoLockInterval != .never else { return }
+        let interval = securitySettings.autoLockInterval.rawValue
+        idleHideTask = Task {
+            try? await Task.sleep(for: .seconds(interval))
+            guard !Task.isCancelled else { return }
+            NotificationCenter.default.post(name: .hideRevealedCards, object: nil)
+        }
+    }
+
+    /// Новое время Auto-Lock — сразу и для Spaces, которые уже открыты.
+    func setAutoLockInterval(_ interval: AutoLockInterval) {
+        securitySettings.autoLockInterval = interval
+        for slot in unlockedProtectedSlots { scheduleIdleLock(for: slot) }
+        scheduleIdleHide()
     }
 
     /// Не создаёт нового таймера на каждое взаимодействие — переиспользует
@@ -231,6 +284,14 @@ final class BoardViewModel {
             guard !Task.isCancelled, let self else { return }
             self.relock(slot: slot)
         }
+    }
+
+    /// Mac уснул или заблокирован: таймер во сне мог бы не сработать. Режим
+    /// «Only when use ⌘L» не трогаем — там пользователь запирает сам.
+    func lockAwaySpaces() {
+        NotificationCenter.default.post(name: .hideRevealedCards, object: nil)
+        guard securitySettings.autoLockInterval != .never else { return }
+        for slot in unlockedProtectedSlots { relock(slot: slot) }
     }
 
     private func relock(slot: Int) {
@@ -278,13 +339,62 @@ final class BoardViewModel {
     func addQuickCaptureCard(text: String, slot: Int? = nil) -> Card {
         let targetSlot = slot ?? activeSlot
         let size = Self.quickCaptureCardSize
+        // Чек-листы — в стандартный `- [ ] `, как при наборе в карточке.
+        return addCard(at: freeOrigin(size: size, slot: targetSlot), size: size, slot: targetSlot,
+                       text: MarkdownFormatting.standardizingTaskMarkers(text, atLineStart: true))
+    }
+
+    /// Первое свободное место в Space — для карточек, которые появляются не из-под курсора.
+    private func freeOrigin(size: CGSize, slot: Int, excluding card: Card? = nil) -> CGPoint {
         let topInset = desktopOverlay.isEnabled ? Self.desktopOverlayTopInset : Self.topCreationLimit
         let canvasSize = lastCanvasSize == .zero
             ? (NSScreen.main?.visibleFrame.size ?? CGSize(width: 900, height: 600))
             : lastCanvasSize
-        let origin = Self.firstFreeOrigin(size: size, among: cardsByWorkspace[targetSlot] ?? [], canvasSize: canvasSize, topInset: topInset)
-        // Чек-листы — в стандартный `- [ ] `, как при наборе в карточке.
-        return addCard(at: origin, size: size, slot: targetSlot, text: MarkdownFormatting.standardizingTaskMarkers(text, atLineStart: true))
+        let others = cards(inSlot: slot).filter { $0.id != card?.id }
+        return Self.firstFreeOrigin(size: size, among: others, canvasSize: canvasSize, topInset: topInset)
+    }
+
+    // MARK: - Правки агентов (см. AgentTools)
+
+    /// Размер — от шаблона (CardTemplate): агент доску не видит и выбрать его не может.
+    @discardableResult
+    func addAgentCard(text: String, slot: Int) -> Card {
+        let size = CardTemplate.matching(text).size
+        let card = addCard(at: freeOrigin(size: size, slot: slot), size: size, slot: slot, text: text, isAIGenerated: true)
+        aiHighlightedCardIDs.insert(card.id)
+        return card
+    }
+
+    /// Прежний текст — в архив копией с новым id: сама карточка остаётся на доске. Размер
+    /// выбрал пользователь, его не трогаем — кроме канбана, который в него не влезает.
+    func replaceText(of card: Card, with text: String, slot: Int) {
+        guard card.text != text else { return }
+        var previous = CardRecord(card, slot: slot)
+        previous.id = UUID()
+        archive.add([previous.makeCard()], slot: slot, originalID: card.id)
+        card.text = text
+        if card.size.width < KanbanBoard.minimumCardWidth(for: text) {
+            card.size = CardTemplate.matching(text).size
+            card.position = freeOrigin(size: card.size, slot: slot, excluding: card)
+        }
+        saveImmediately()
+    }
+
+    /// Канбану добавили колонку, и он уже не помещается: карточка растёт вправо, а у края канвы
+    /// сдвигается влево. Обратно не сужается — размер выбирает пользователь.
+    func widenToFitBoard(_ card: Card, canvasSize: CGSize, topInset: CGFloat = topCreationLimit) {
+        let width = KanbanBoard.minimumCardWidth(for: card.text)
+        guard card.size.width < width else { return }
+        card.size.width = width
+        card.position = Self.clampedPosition(card.position, size: card.size, canvasSize: canvasSize, topInset: topInset)
+    }
+
+    func moveCard(_ card: Card, from: Int, to: Int) {
+        card.position = freeOrigin(size: card.size, slot: to)
+        card.raisedAt = Date()
+        cardsByWorkspace[from]?.removeAll { $0.id == card.id }
+        cardsByWorkspace[to, default: []].append(card)
+        saveImmediately()
     }
 
     /// Обходит канву рядами сверху-вниз, слева-направо с шагом
@@ -316,14 +426,16 @@ final class BoardViewModel {
     }
 
     /// Архив удалённых карточек (30 дней) — см. CardArchive.
-    @ObservationIgnored let archive = CardArchive()
+    @ObservationIgnored let archive: CardArchive
 
     /// `toArchive: false` — служебное удаление (например, карточка курса при «Назад» в онбординге).
-    func deleteCard(_ card: Card, toArchive: Bool = true) {
-        if toArchive { archive.add([card], slot: activeSlot) }
+    /// `slot` nil — активный Space.
+    func deleteCard(_ card: Card, slot: Int? = nil, toArchive: Bool = true) {
+        let slot = slot ?? activeSlot
+        if toArchive { archive.add([card], slot: slot) }
         // Явная анимация: переход исчезновения у CardView короткий, без неё он терялся при любой задержке кадра.
         withAnimation(.easeOut(duration: 0.18)) {
-            cards.removeAll { $0.id == card.id }
+            cardsByWorkspace[slot]?.removeAll { $0.id == card.id }
         }
         saveImmediately()
     }
@@ -559,6 +671,7 @@ final class BoardViewModel {
     /// Необратимо — сама эта функция ничего не спрашивает, вызывающая
     /// сторона обязана получить согласие пользователя заранее.
     func clearActiveSpace() {
+        guard !isActiveSpaceLocked else { return }
         archive.add(cards, slot: activeSlot)
         withAnimation(.easeOut(duration: 0.18)) { cards = [] }
         saveImmediately()
@@ -684,7 +797,9 @@ final class BoardViewModel {
     /// правки не теряются. Результат сохраняется на диск, но не считается
     /// локальным изменением (трекер принимает его как уже синхронизированный),
     /// иначе он тут же ушёл бы обратно в iCloud.
-    func applyRemote(cards incoming: [CardRecord], deletedCardIDs: Set<UUID>, workspaces incomingWorkspaces: [WorkspaceRecord]) {
+    /// - Parameter keepLocks: первое включение синка — замки обеих досок остаются (BoardMerger).
+    func applyRemote(cards incoming: [CardRecord], deletedCardIDs: Set<UUID>, workspaces incomingWorkspaces: [WorkspaceRecord],
+                     keepLocks: Bool = false) {
         guard !incoming.isEmpty || !deletedCardIDs.isEmpty || !incomingWorkspaces.isEmpty else { return }
         // Сначала — несохранённые локальные правки (отложенное сохранение
         // текста): они должны получить свои *ModifiedAt и уйти в очередь
@@ -697,6 +812,10 @@ final class BoardViewModel {
         }
 
         var accepted: [(card: Card, slot: Int)] = []
+        // Замок оставлен вопреки более новой версии — его нужно вернуть и в iCloud.
+        var keptLocks = BoardChangeSet()
+        var protectedSlots = Set(workspaces.filter(\.isProtected).map(\.slot))
+        if keepLocks { protectedSlots.formUnion(incomingWorkspaces.filter(\.isProtected).map(\.slot)) }
         var touchedSlots = Set<Int>()
 
         for remote in incoming {
@@ -709,7 +828,9 @@ final class BoardViewModel {
             }
 
             let local = CardRecord(card, slot: slot)
-            var merged = BoardMerger.merge(local, remote)
+            var merged = BoardMerger.merge(local, remote, keepLocks: keepLocks)
+            if keepLocks { merged = BoardMerger.keepingSlot(of: local, in: merged, protectedSlots: protectedSlots) }
+            if merged.metaModifiedAt > max(local.metaModifiedAt, remote.metaModifiedAt) { keptLocks.savedCards.insert(card.id) }
             if card.id == editingCardID,
                merged.text != local.text {
                 deferredRemoteContent[card.id] = remote
@@ -741,7 +862,8 @@ final class BoardViewModel {
             var updated = workspaces
             for remote in incomingWorkspaces {
                 guard let index = updated.firstIndex(where: { $0.slot == remote.slot }) else { continue }
-                let merged = BoardMerger.merge(WorkspaceRecord(updated[index]), remote, keepProtection: false)
+                let merged = BoardMerger.merge(WorkspaceRecord(updated[index]), remote, keepProtection: keepLocks)
+                if merged.modifiedAt > max(updated[index].modifiedAt, remote.modifiedAt) { keptLocks.savedWorkspaces.insert(remote.slot) }
                 updated[index].name = merged.name
                 updated[index].isProtected = merged.isProtected
                 updated[index].modifiedAt = merged.modifiedAt
@@ -759,6 +881,7 @@ final class BoardViewModel {
         store.save(workspaces: workspaces, cardsByWorkspace: cardsByWorkspace)
         reindexSpotlight()
         changeTracker.accept(cards: accepted, deletedCards: deletedCardIDs, workspaces: acceptedWorkspaces)
+        if !keptLocks.isEmpty { onLocalChanges?(keptLocks) }
     }
 
     /// "Use iCloud" при первом включении синка: доска становится ровно
@@ -804,7 +927,7 @@ final class BoardViewModel {
     }
 
     private func reindexSpotlight() {
-        guard !DemoMode.isActive else { return }
+        guard !DemoMode.isActive, store === BoardStore.shared else { return }
         // Space Lock — как и per-card Spoiler/Lock — не должен утекать через
         // системный поиск: карточки любого Space с isProtected == true
         // целиком исключаются из индекса, независимо от того, разблокирован

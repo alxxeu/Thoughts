@@ -21,6 +21,7 @@ struct SecuritySettingsTab: View {
     @State private var isFirstTimePasscodeSetup = false
     @State private var isShowingDisableConfirmation = false
     @State private var pendingUnprotectSlot: Int?
+    @State private var pendingAutoLock: AutoLockInterval?
 
     var body: some View {
         Form {
@@ -38,7 +39,14 @@ struct SecuritySettingsTab: View {
                     }
                     SettingsRowButton(title: "Change Passcode…") {
                         isFirstTimePasscodeSetup = false
-                        isShowingPasscodeSetup = true
+                        // Кода в Keychain нет — спросить прежний нельзя, новый задаёт только владелец.
+                        guard !PasscodeStore.hasPasscode else {
+                            isShowingPasscodeSetup = true
+                            return
+                        }
+                        viewModel.authenticateWithTouchID(reason: "set a new Space Lock passcode") { success in
+                            if success { isShowingPasscodeSetup = true }
+                        }
                     }
                 } footer: {
                     Text("When a Space is locked, unlock it with your passcode, or press Cmd+L to lock the current Space immediately.")
@@ -47,7 +55,14 @@ struct SecuritySettingsTab: View {
                 Section {
                     Picker("Auto-Lock", selection: Binding(
                         get: { settings.autoLockInterval },
-                        set: { settings.autoLockInterval = $0 }
+                        set: { interval in
+                            // Ослабить Auto-Lock — как и снять замок — только с кодом.
+                            if interval.weakness > settings.autoLockInterval.weakness {
+                                pendingAutoLock = interval
+                            } else {
+                                viewModel.setAutoLockInterval(interval)
+                            }
+                        }
                     )) {
                         ForEach(AutoLockInterval.allCases) { interval in
                             Text(interval.title).tag(interval)
@@ -79,7 +94,7 @@ struct SecuritySettingsTab: View {
                 } header: {
                     Text("Manage Space Locks")
                 } footer: {
-                    Text("Locked Spaces require your passcode\(settings.isTouchIDEnabled ? " or Touch ID" : "") to open.")
+                    Text("Locked Spaces require your passcode\(settings.isTouchIDEnabled ? " or Touch ID" : "") to open. The lock hides them in Thoughts; it doesn\u{2019}t encrypt the files on this Mac.")
                 }
             }
         }
@@ -107,6 +122,21 @@ struct SecuritySettingsTab: View {
                 }
             ) { success in
                 if success { disablePasscode() }
+            }
+        }
+        .sheet(item: $pendingAutoLock) { interval in
+            PasscodeConfirmView(
+                isPresented: Binding(get: { pendingAutoLock != nil }, set: { if !$0 { pendingAutoLock = nil } }),
+                title: "Enter Passcode to Change Auto-Lock",
+                allowsTouchID: settings.isTouchIDEnabled,
+                onTouchID: {
+                    authenticateWithTouchIDThen {
+                        viewModel.setAutoLockInterval(interval)
+                        pendingAutoLock = nil
+                    }
+                }
+            ) { success in
+                if success { viewModel.setAutoLockInterval(interval) }
             }
         }
         .sheet(isPresented: Binding(
@@ -148,10 +178,21 @@ struct SecuritySettingsTab: View {
                 // Включение — не мгновенное: сначала обязательно создаём
                 // код, тумблер визуально останется выключенным, пока сетап
                 // не будет пройден до конца (или откатится при отмене).
-                isFirstTimePasscodeSetup = true
-                isShowingPasscodeSetup = true
+                guard viewModel.needsOwnerForLocks else {
+                    startFirstPasscodeSetup()
+                    return
+                }
+                // Новый код открыл бы уже защищённые Spaces (пришли через iCloud).
+                viewModel.authenticateWithTouchID(reason: "set a new Space Lock passcode") { success in
+                    if success { startFirstPasscodeSetup() }
+                }
             }
         )
+    }
+
+    private func startFirstPasscodeSetup() {
+        isFirstTimePasscodeSetup = true
+        isShowingPasscodeSetup = true
     }
 
     private var touchIDEnabledBinding: Binding<Bool> {
@@ -190,5 +231,6 @@ struct SecuritySettingsTab: View {
         guard PasscodeStore.remove() else { return }
         settings.isPasscodeEnabled = false
         settings.isTouchIDEnabled = false
+        CloudSyncSettings.shared.keepsLocks = false
     }
 }

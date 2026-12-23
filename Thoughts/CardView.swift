@@ -47,7 +47,7 @@ struct CardView: View {
     @State private var focusTipHint = HintTimer()
     /// Подсказка про колонки — один раз, сразу после создания карточки из шаблона.
     @State private var boardTipHint = HintTimer()
-    // Одноразовая анимация появления карточки из Ask AI/Summarize —
+    // Одноразовая анимация появления карточки агента —
     // "выскакивает" из-под нотча к своей итоговой позиции. См.
     // triggerAIPopInAnimationIfNeeded().
     @State private var aiPopInOffset: CGSize = .zero
@@ -114,18 +114,24 @@ struct CardView: View {
             // целиком (см. ContentView.swift — ForEach с карточками не
             // создаётся вовсе, пока Space заблокирован).
             if !isPrivacyLocked, KanbanBoard.isBoard(card.text) {
-                KanbanCardView(
+                KanbanBoardCard(
                     text: $card.text,
                     isFocused: $isTextFocused,
-                    cardSize: effectiveSize,
                     typography: viewModel.appearanceSettings.cardTypography,
-                    onTextChange: { viewModel.scheduleDebouncedSave() },
+                    isLayoutPaused: isFocusTransitioning,
+                    onTextChange: {
+                        if card.size.width < KanbanBoard.minimumCardWidth(for: card.text) {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                viewModel.widenToFitBoard(card, canvasSize: canvasSize, topInset: effectiveTopInset)
+                            }
+                        }
+                        viewModel.scheduleDebouncedSave()
+                    },
                     onFocusChange: { focused in
                         if focused { viewModel.bringToFront(card) }
-                    }
+                    },
+                    onEscape: isInFocusMode ? onRequestExitFocus : nil
                 )
-                // Не пересчитывать доску на каждый кадр, пока карточку двигают.
-                .equatable()
                 .opacity(isFocusTransitioning ? 0 : 1)
                 .animation(isFocusTransitioning ? nil : .easeIn(duration: 0.15), value: isFocusTransitioning)
                 .zIndex(0)
@@ -216,10 +222,20 @@ struct CardView: View {
                     Color.clear
                         .frame(width: 16, height: 16)
                     
-                    Circle()
-                        .fill(card.tagColor?.color ?? Color.white.opacity(0.25))
-                        .frame(width: 10, height: 10)
-                        .scaleEffect(isTagButtonActive && !isPrivacyLocked ? 1.6 : 1.0)
+                    Group {
+                        // У карточки агента вместо кружка — звёздочка (см. Card.isAIGenerated):
+                        // видна всегда и сама красится в цвет тега.
+                        if card.isAIGenerated {
+                            Image(systemName: "sparkle")
+                                .font(.system(size: 10))
+                                .foregroundStyle(card.tagColor?.color ?? Color.white.opacity(0.8))
+                        } else {
+                            Circle()
+                                .fill(card.tagColor?.color ?? Color.white.opacity(0.25))
+                                .frame(width: 10, height: 10)
+                        }
+                    }
+                    .scaleEffect(isTagButtonActive && !isPrivacyLocked ? 1.6 : 1.0)
                 }
                 .contentShape(Rectangle())
             }
@@ -242,7 +258,11 @@ struct CardView: View {
                 if inside { NSCursor.arrow.set() }
             }
             .popover(isPresented: $isShowingTagPopover, arrowEdge: .bottom) {
-                TagPopoverView(selectedColor: $card.tagColor, privacyMode: $card.privacyMode,
+                TagPopoverView(selectedColor: $card.tagColor, privacyMode: Binding(
+                                   get: { card.privacyMode },
+                                   // Карточку могли запереть, пока поповер открыт.
+                                   set: { if !isPrivacyLocked { card.privacyMode = $0 } }
+                               ),
                                onSelect: {
                                    isShowingTagPopover = false
                                    viewModel.saveImmediately()
@@ -251,7 +271,7 @@ struct CardView: View {
             }
             .padding(7)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .opacity(isFocusHidden ? 0 : (card.tagColor != nil || isShowingTagPopover ? 1 : (showsHoverControls && !isPrivacyLocked ? 1 : 0)))
+            .opacity(isFocusHidden ? 0 : (card.tagColor != nil || card.isAIGenerated || isShowingTagPopover ? 1 : (showsHoverControls && !isPrivacyLocked ? 1 : 0)))
             .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isTagButtonActive)
             .animation(.easeInOut(duration: 0.15), value: showsHoverControls)
             .animation(.easeInOut(duration: 0.15), value: card.tagColor)
@@ -261,21 +281,6 @@ struct CardView: View {
             // Выше оверлея Spoiler/Lock (zIndex 99), чтобы точка тега была
             // видна поверх тонировки, а не под ней.
             .zIndex(105)
-
-            // AI-БЕЙДЖ — постоянный (не зависит от hover/isPrivacyLocked, в
-            // отличие от точки тега выше), ровно в том же месте, что точка
-            // тега, но выше по zIndex. allowsHitTesting(false) — клик
-            // проходит насквозь на кнопку тега под ним. См. Card.isAIGenerated.
-            if card.isAIGenerated && !isFocusHidden {
-                Image(systemName: "sparkle")
-                    .font(.system(size: 9))
-                    .foregroundStyle(Color.white.opacity(0.8))
-                    .padding(9)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .allowsHitTesting(false)
-                    .transition(.identity)
-                    .zIndex(100)
-            }
 
             // RESIZE HANDLE и DRAG HANDLE — в Focus Mode не создаются вовсе:
             // позиция и размер там продиктованы фокусом, а не моделью, так
@@ -479,6 +484,21 @@ struct CardView: View {
         // фокусе" перехватывается раньше, в CardNSTextView.cancelOperation —
         // NSTextView не пропускает Escape дальше по цепочке сам.
         .onExitCommand(perform: isInFocusMode ? onRequestExitFocus : nil)
+        .onChange(of: isPrivacyLocked) { _, isLocked in
+            guard isLocked else { return }
+            isShowingTagPopover = false
+            // Поле с курсором исчезло под звёздами и само об этом не сообщает: без сброса
+            // карточка считалась бы сфокусированной и держала элементы управления на виду.
+            isTextFocused = false
+        }
+        .onChange(of: isRevealed) { _, isRevealed in
+            viewModel.setRevealed(isRevealed, cardID: card.id)
+        }
+        .onDisappear { viewModel.setRevealed(false, cardID: card.id) }
+        .onReceive(NotificationCenter.default.publisher(for: .hideRevealedCards)) { _ in
+            cancelRelock()
+            isRevealed = false
+        }
         .onChange(of: card.privacyMode) { _, newMode in
             cancelRelock()
             if newMode != .none {
@@ -642,11 +662,12 @@ struct CardView: View {
                     viewModel.bringToFront(card)
                 }
                 
-                let maxWidth = max(BoardViewModel.minCardSize, canvasSize.width - pad - card.position.x)
+                let minWidth = KanbanBoard.minimumCardWidth(for: card.text) // канбан уже своих колонок вылез бы за карточку
+                let maxWidth = max(minWidth, canvasSize.width - pad - card.position.x)
                 let maxHeight = max(BoardViewModel.minCardSize, canvasSize.height - pad - card.position.y)
                 
                 dragResizeSize = CGSize(
-                    width: min(maxWidth, max(BoardViewModel.minCardSize, card.size.width + value.translation.width)),
+                    width: min(maxWidth, max(minWidth, card.size.width + value.translation.width)),
                     height: min(maxHeight, max(BoardViewModel.minCardSize, card.size.height + value.translation.height))
                 )
             }
@@ -691,11 +712,11 @@ struct CardView: View {
         relockTask = nil
     }
 
-    // MARK: - AI actions (см. Thoughts/AI)
+    // MARK: - Карточки агентов (см. Thoughts/Agents)
 
-    /// Играется один раз при появлении карточки, созданной Ask AI/Summarize
+    /// Играется один раз при появлении карточки, созданной агентом
     /// (см. aiHighlightedCardIDs) — стартует из точки под нотчем (там же,
-    /// где сама панель Ask AI) и с уменьшенным масштабом, затем пружинно
+    /// где плашка Space) и с уменьшенным масштабом, затем пружинно
     /// анимируется к настоящей позиции/масштабу карточки.
     private func triggerAIPopInAnimationIfNeeded() {
         guard viewModel.aiHighlightedCardIDs.contains(card.id) else { return }

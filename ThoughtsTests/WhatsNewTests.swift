@@ -33,6 +33,15 @@ struct WhatsNewTests {
         #expect(WhatsNew.markdown(for: note) == "# What\u{2019}s new in 2.0\n\n## New\n- **A**\n- B\n\n--\n\n> C\n>\n> D")
     }
 
+    @Test func plainSectionHasNoBullets() {
+        let note = ReleaseNote(version: "2.0", sections: [
+            .init(title: "Note", items: ["A"]),
+            .init(title: "Snow", items: ["B"], isPlain: true),
+            .init(title: "New", items: ["C"])
+        ])
+        #expect(WhatsNew.markdown(for: note) == "# What\u{2019}s new in 2.0\n\n> A\n\n## Snow\nB\n\n--\n\n## New\n- C")
+    }
+
     @Test func noteWithBoardBecomesKanban() throws {
         let note = ReleaseNote(version: "2.0", sections: [], board: [
             .init(title: "New", items: ["A", "B"]),
@@ -45,9 +54,13 @@ struct WhatsNewTests {
         #expect(board.columns.map { $0.items.count } == [2, 1])
     }
 
-    @Test func currentReleaseCardHasTheSurveyLink() throws {
-        let note = ReleaseNotes.all.first
-        #expect(note?.version == "1.6")
+    @Test func currentReleaseHasANote() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        #expect(ReleaseNotes.all.first?.version == version)
+    }
+
+    @Test func surveyCardHasTheLink() throws {
+        let note = ReleaseNotes.all.first { $0.version == "1.6" }
         #expect(note?.board == nil)
         #expect(note?.sections.map(\.title) == ["Note", "New", "Improved", "Fixed"])
         // Опрос — ссылкой Markdown на двух языках, в карточке она кликабельна.

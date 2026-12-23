@@ -433,14 +433,13 @@ private struct QuickCaptureView: View {
                 .frame(width: bodyW, height: bodyH)
 
             VStack(alignment: .leading, spacing: 10) {
-                AIPromptTextView(
+                PromptTextView(
                     text: Binding(get: { model.draft }, set: { model.draft = $0 }),
                     shouldFocus: expanded && p > 0.5,
                     onSend: onSubmit,
                     font: typography.font,
                     // Тело всегда чёрное — текст светлый, а не цвет карточек (он может быть тёмным).
                     textColor: .white,
-                    sendKeyBinding: .returnSends,
                     onEscape: onCancel,
                     onOptionArrow: { _ in onOpenSpaceMenu() }
                 )

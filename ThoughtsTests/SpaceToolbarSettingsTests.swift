@@ -16,10 +16,10 @@ struct SpaceToolbarSettingsTests {
         let defaults = makeDefaults()
         let settings = SpaceToolbarSettings(defaults: defaults)
         #expect(settings.hidden.isEmpty)
-        settings.setHidden(.askAI, true)
+        settings.setHidden(.lockSpace, true)
         settings.setHidden(.plugins, true)
-        #expect(SpaceToolbarSettings(defaults: defaults).hidden == [.askAI, .plugins])
-        settings.setHidden(.askAI, false)
+        #expect(SpaceToolbarSettings(defaults: defaults).hidden == [.lockSpace, .plugins])
+        settings.setHidden(.lockSpace, false)
         #expect(SpaceToolbarSettings(defaults: defaults).hidden == [.plugins])
         settings.reset()
         #expect(SpaceToolbarSettings(defaults: defaults).hidden.isEmpty)
@@ -33,18 +33,19 @@ struct SpaceToolbarSettingsTests {
 
     @Test func unknownStoredItemsAreIgnored() {
         let defaults = makeDefaults()
-        defaults.set(["askAI", "somethingNew"], forKey: "spaceToolbar.hiddenItems")
-        #expect(SpaceToolbarSettings(defaults: defaults).hidden == [.askAI])
+        // askAI — иконка из версий до 1.7.
+        defaults.set(["askAI", "lockSpace"], forKey: "spaceToolbar.hiddenItems")
+        #expect(SpaceToolbarSettings(defaults: defaults).hidden == [.lockSpace])
     }
 
     @Test func orderDefaultsSwapsAndPersists() {
         let defaults = makeDefaults()
         let settings = SpaceToolbarSettings(defaults: defaults)
         #expect(settings.order == ToolbarItem.allCases)
-        settings.move(.clearSpace, to: 0, within: [.askAI, .tidyCards, .clearSpace])
-        #expect(SpaceToolbarSettings(defaults: defaults).order == [.clearSpace, .askAI, .tidyCards, .lockSpace, .plugins])
-        settings.move(.clearSpace, to: 2, within: [.clearSpace, .askAI, .tidyCards])
-        #expect(settings.order == [.askAI, .tidyCards, .clearSpace, .lockSpace, .plugins])
+        settings.move(.clearSpace, to: 0, within: [.lockSpace, .tidyCards, .clearSpace])
+        #expect(SpaceToolbarSettings(defaults: defaults).order == [.clearSpace, .lockSpace, .tidyCards, .plugins])
+        settings.move(.clearSpace, to: 2, within: [.clearSpace, .lockSpace, .tidyCards])
+        #expect(settings.order == [.lockSpace, .tidyCards, .clearSpace, .plugins])
         settings.reset()
         #expect(SpaceToolbarSettings(defaults: defaults).order == ToolbarItem.allCases)
     }
@@ -52,7 +53,7 @@ struct SpaceToolbarSettingsTests {
     @Test func storedOrderIgnoresUnknownAndAppendsNew() {
         let defaults = makeDefaults()
         defaults.set(["trashOld", "clearSpace", "askAI", "clearSpace"], forKey: "spaceToolbar.order")
-        #expect(SpaceToolbarSettings(defaults: defaults).order == [.clearSpace, .askAI, .tidyCards, .lockSpace, .plugins])
+        #expect(SpaceToolbarSettings(defaults: defaults).order == [.clearSpace, .tidyCards, .lockSpace, .plugins])
     }
 }
 

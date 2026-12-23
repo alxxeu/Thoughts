@@ -43,6 +43,13 @@ struct CardTemplate: Identifiable {
     /// как у Quick Capture.
     static let blank = CardTemplate(id: "blank", name: "New Card", note: "", text: "", columns: 4, rows: 3)
 
+    /// Шаблон, по размеру которого создаётся карточка с готовым текстом: канбан — по числу
+    /// колонок (в четырёхколоночный влезают и 10), остальное — обычная карточка.
+    static func matching(_ text: String) -> CardTemplate {
+        guard let board = KanbanBoard.parse(text) else { return blank }
+        return all[min(board.columns.count, all.count) - 1]
+    }
+
     var isBoard: Bool { text.hasPrefix("::: board") }
 }
 

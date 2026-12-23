@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		D83136303099F42A00E10849 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = D831362F3099F42A00E10849 /* AppIcon.icon */; };
 		D83136313099F42A00E10849 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = D831362F3099F42A00E10849 /* AppIcon.icon */; };
+		D8AC70000000000000000001 /* thoughts-mcp in Embed Helpers */ = {isa = PBXBuildFile; fileRef = D8AC70000000000000000002 /* thoughts-mcp */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -19,12 +20,34 @@
 			remoteGlobalIDString = D89CA13030458A0F0091C294;
 			remoteInfo = Thoughts;
 		};
+		D8AC70000000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D89CA12930458A0F0091C294 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D8AC70000000000000000004;
+			remoteInfo = "thoughts-mcp";
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D8AC70000000000000000005 /* Embed Helpers */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Helpers;
+			dstSubfolderSpec = 1;
+			files = (
+				D8AC70000000000000000001 /* thoughts-mcp in Embed Helpers */,
+			);
+			name = "Embed Helpers";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		D831362F3099F42A00E10849 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		D89CA1533046D7DB0091C294 /* Thoughts.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Thoughts.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D8A37F8D307FC78F009DC2E3 /* ThoughtsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ThoughtsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D8AC70000000000000000002 /* thoughts-mcp */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "thoughts-mcp"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -36,6 +59,11 @@
 		D8A37F8E307FC78F009DC2E3 /* ThoughtsTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ThoughtsTests;
+			sourceTree = "<group>";
+		};
+		D8AC70000000000000000006 /* ThoughtsMCP */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ThoughtsMCP;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -66,6 +94,8 @@
 				D831362F3099F42A00E10849 /* AppIcon.icon */,
 				D8A37F8D307FC78F009DC2E3 /* ThoughtsTests.xctest */,
 				D8A37F8E307FC78F009DC2E3 /* ThoughtsTests */,
+				D8AC70000000000000000006 /* ThoughtsMCP */,
+				D8AC70000000000000000002 /* thoughts-mcp */,
 			);
 			sourceTree = "<group>";
 		};
@@ -80,10 +110,12 @@
 				D89CA12D30458A0F0091C294 /* Sources */,
 				D89CA12E30458A0F0091C294 /* Frameworks */,
 				D89CA12F30458A0F0091C294 /* Resources */,
+				D8AC70000000000000000005 /* Embed Helpers */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D8AC70000000000000000007 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				D89CA13330458A0F0091C294 /* Thoughts */,
@@ -117,6 +149,26 @@
 			productName = ThoughtsTests;
 			productReference = D8A37F8D307FC78F009DC2E3 /* ThoughtsTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D8AC70000000000000000004 /* thoughts-mcp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D8AC70000000000000000008 /* Build configuration list for PBXNativeTarget "thoughts-mcp" */;
+			buildPhases = (
+				D8AC70000000000000000009 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D8AC70000000000000000006 /* ThoughtsMCP */,
+			);
+			name = "thoughts-mcp";
+			packageProductDependencies = (
+			);
+			productName = "thoughts-mcp";
+			productReference = D8AC70000000000000000002 /* thoughts-mcp */;
+			productType = "com.apple.product-type.tool";
 		};
 /* End PBXNativeTarget section */
 
@@ -153,6 +205,7 @@
 			targets = (
 				D89CA13030458A0F0091C294 /* Thoughts */,
 				D8A37F8C307FC78F009DC2E3 /* ThoughtsTests */,
+				D8AC70000000000000000004 /* thoughts-mcp */,
 			);
 		};
 /* End PBXProject section */
@@ -213,6 +266,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D8AC70000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -220,6 +280,11 @@
 			isa = PBXTargetDependency;
 			target = D89CA13030458A0F0091C294 /* Thoughts */;
 			targetProxy = D8A37F91307FC78F009DC2E3 /* PBXContainerItemProxy */;
+		};
+		D8AC70000000000000000007 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D8AC70000000000000000004 /* thoughts-mcp */;
+			targetProxy = D8AC70000000000000000003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -314,7 +379,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 21;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = QHST33HHWS;
 				ENABLE_APP_SANDBOX = YES;
@@ -343,7 +408,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.6;
+				MARKETING_VERSION = 1.7;
 				OTHER_LDFLAGS = (
 					"-framework",
 					Sparkle,
@@ -503,7 +568,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 21;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = QHST33HHWS;
 				ENABLE_APP_SANDBOX = YES;
@@ -529,7 +594,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.6;
+				MARKETING_VERSION = 1.7;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alxeu.Thoughts;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -560,7 +625,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 21;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = QHST33HHWS;
 				ENABLE_APP_SANDBOX = YES;
@@ -578,6 +643,7 @@
 				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
 				ENABLE_RESOURCE_ACCESS_USB = NO;
 				ENABLE_USER_SELECTED_FILES = readwrite;
+				EXCLUDED_SOURCE_FILE_NAMES = Support.xcassets;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -586,7 +652,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.6;
+				MARKETING_VERSION = 1.7;
 				PRODUCT_BUNDLE_IDENTIFIER = com.alxeu.Thoughts;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -648,6 +714,60 @@
 			};
 			name = Release;
 		};
+		D8AC70000000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ThoughtsMCP.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 21;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.7;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alxeu.Thoughts.mcp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D8AC70000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ThoughtsMCP.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 21;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.7;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alxeu.Thoughts.mcp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		D8AC70000000000000000012 /* Direct */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ThoughtsMCP.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 21;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.7;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alxeu.Thoughts.mcp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Direct;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -677,6 +797,16 @@
 				D8A37F93307FC78F009DC2E3 /* Debug */,
 				D8A37F94307FC78F009DC2E3 /* Release */,
 				08C4B4F062B831CAB0CC6513 /* Direct */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D8AC70000000000000000008 /* Build configuration list for PBXNativeTarget "thoughts-mcp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D8AC70000000000000000010 /* Debug */,
+				D8AC70000000000000000011 /* Release */,
+				D8AC70000000000000000012 /* Direct */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
