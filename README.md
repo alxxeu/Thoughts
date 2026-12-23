@@ -1,81 +1,121 @@
-# Thoughts
+<p align="center">
+  <img src="docs/images/icon.png" width="128" alt="Thoughts icon">
+</p>
 
-A free-form canvas for scattered ideas — no folders, no lists, just space to think.
+<h1 align="center">Thoughts</h1>
 
-Thoughts is a native macOS app built with SwiftUI. Instead of organizing
-notes into folders or lists, you scatter cards freely across an
-open canvas, exactly where they make sense to you.
+<p align="center">
+  A free-form canvas for scattered ideas, right on your Mac's desktop.<br>
+  No folders, no lists, just space to think.
+</p>
 
+<p align="center">
+  <a href="https://github.com/alxxeu/Thoughts/releases/latest/download/Thoughts.dmg"><img src="https://img.shields.io/badge/Download-Thoughts.dmg-3B2FA0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Thoughts.dmg"></a>
+  <a href="https://apps.apple.com/app/id6809164763"><img src="https://img.shields.io/badge/Mac_App_Store-1C1C1E?style=for-the-badge&logo=appstore&logoColor=white" alt="Get Thoughts on the Mac App Store"></a>
+  <a href="https://github.com/sponsors/alxxeu"><img src="https://img.shields.io/badge/Sponsor-24292F?style=for-the-badge&logo=githubsponsors&logoColor=EA4AAA" alt="Sponsor Thoughts on GitHub"></a>
+</p>
 
+![A canvas full of cards: a kanban board, checklists, notes, and cards hidden under stars](docs/images/every-thought.webp)
+
+Ideas get lost in note apps: you write something down, it slips into a folder,
+and you never see it again. Thoughts keeps them in sight. Put a card anywhere on
+an open canvas, or right on your wallpaper, and leave it where it makes sense to you.
+
+Thoughts is free and native: SwiftUI and AppKit, no account, no server.
 
 https://github.com/user-attachments/assets/fe964a65-de1a-4903-9381-ab03b913eaa7
 
+## What's new in 1.7
 
-## Features
+- **Your own AI agent.** Connect Claude, Cursor or any other agent that supports MCP, and let it read, create, edit, move and archive your cards. It replaces Ask AI, API keys and Apple Intelligence.
+- **Faster.** Spaces with kanban boards open about three times faster, and starry Spoiler and Lock cards use almost no CPU.
+- **Stronger locks.** Protected Spaces and revealed private cards hide when your Mac sleeps or its screen locks. Wrong passcodes add a pause, and a change that could weaken a lock asks for Touch ID or your Mac password.
+- **Snowfall.** Until the end of January it snows on your Spoiler and Lock cards. The switch is in Settings → Appearance.
 
-- **Free-form canvas** — click and drag anywhere to create a card, move and resize it freely
-- **Markdown** — headings, bold, italic, underline, strikethrough, highlight, code, links, lists, task lists, quotes, code blocks and dividers; the formatting characters stay out of sight, and the cursor skips over them
-- **Color tags** — tag cards by color to organize at a glance, right from the keyboard with ⌃1–7
-- **Card privacy** — blur a card's contents (Spoiler) or hide it until you confirm it's you (Lock)
-- **Space Lock** — protect an entire Space with a passcode and Touch ID. Locks hide cards inside Thoughts; they don't encrypt the files on your Mac
-- **Multiple Spaces** — separate boards for different parts of your life, switch instantly with ⌥1–9, or with ⌃⌥1–9 from any app
-- **Spotlight integration** — search your cards' text from anywhere on your Mac
-- **Quick Capture** — a global shortcut (⌃⌥N by default, customizable) opens a floating panel over any app; type, press Return, and the card lands in your active Space
-- **Agents** — connect Claude, Cursor or any other agent that supports MCP, and let it read, create, edit, move and archive your cards. Off by default, and each new agent asks for your permission
-- **Customization** — pick the card font, text size and color, and add a subtle background pattern to the canvas
-- **iCloud sync** — optional, end-to-end encrypted sync of your Spaces and cards between your Macs
-- **Backup & export** — full backups, optionally password-protected
-- **Liquid Glass** on macOS 26, with a graceful fallback look on macOS 14–25
+Everything else is in the [release notes](https://github.com/alxxeu/Thoughts/releases/latest).
+
+## Always in sight
+
+![Several Spaces next to a Mac desktop with its icons and Dock](docs/images/desktop.webp)
+
+- **On your desktop.** Cards sit on the wallpaper of every desktop, behind your windows. ⌥D shows the desktop itself.
+- **Nine Spaces.** Work, home, a side project, a diary. Switch with ⌥1–9, swipe the Space bar, or hold ⌥Tab to see them all. ⌃⌥1–9 works from any app.
+- **Spotlight.** Find your cards from anywhere on your Mac.
+
+## Catch an idea before it's gone
+
+![The Quick Capture panel growing out of the notch](docs/images/quick-capture.webp)
+
+Press ⌃⌥N in any app, type, hit Return. The card lands in your Space, and you
+never leave what you were doing. ⌥↑ and ⌥↓ pick another Space, and the shortcut
+can be changed in Settings.
+
+## Write
+
+![A single card in Focus Mode, with everything else hidden](docs/images/focus-mode.webp)
+
+- **Focus Mode.** ⌘F opens the card you're writing in and hides the rest.
+- **Markdown.** Headings, lists, tasks, quotes, code, links and highlights. The symbols stay out of sight while you type.
+- **Kanban.** A card can be a board with columns and tiles: right-click the canvas → New Kanban Card.
+- **Color tags.** ⌃1–7, right from the keyboard.
+- **Your look.** Card font, text size and color, a canvas pattern, your own background. Liquid Glass on macOS 26.
+
+## Keep it private
+
+- **Spoiler and Lock.** Blur a card, or hide it until you confirm it's you.
+- **Space Lock.** Close a whole Space with a passcode and Touch ID.
+- **iCloud sync.** Optional, end-to-end encrypted, between your own Macs.
+- **Archive and backups.** Deleted cards wait for 30 days, and full backups can have a password.
+
+Locks hide cards inside Thoughts; they don't encrypt the files on your Mac.
+
+## Connect your agent
+
+1. Open Settings → Agents and turn it on. It's off by default.
+2. Press Connect for Claude Desktop, or copy the ready-made command or config for Claude Code, Cursor and others.
+3. Allow the agent when Thoughts asks. Each new agent needs your permission.
+
+Agents never see protected Spaces or cards with Spoiler or Lock, and the previous
+version of a card they edit waits in the Archive.
 
 ## Install
 
-- **Mac App Store** — [Thoughts on the App Store](https://apps.apple.com/app/id6809164763)
-- **Download** — [Thoughts.dmg](https://github.com/alxxeu/Thoughts/releases/latest/download/Thoughts.dmg), signed and notarized; it updates itself
+- **Download** [Thoughts.dmg](https://github.com/alxxeu/Thoughts/releases/latest/download/Thoughts.dmg), signed and notarized by Apple. It updates itself.
 - **Homebrew**
 
   ```bash
   brew install alxxeu/tap/thoughts
   ```
+- **[Mac App Store](https://apps.apple.com/app/id6809164763).** New versions get there after Apple's review, so it can be behind.
 
-Install one or the other, not both.
+Pick one, not several. Thoughts needs macOS 14 or later and runs on Apple silicon and Intel.
 
-## What's new in 1.7
+## Support Thoughts
 
-Connect your own AI agent to Thoughts over MCP: Settings → Agents has the
-ready-made command and config. Ask AI, API keys and Apple Intelligence are
-gone — your agent does that job now.
+Thoughts is free, and one person makes it. If it helps you keep your ideas together,
+you can support its development on GitHub:
 
-Locks got stronger: protected Spaces and revealed private cards hide when
-your Mac sleeps or its screen locks, repeated wrong passcodes add a pause,
-and changes that could weaken a lock ask for Touch ID or your Mac password.
+<a href="https://github.com/sponsors/alxxeu"><img src="https://img.shields.io/badge/Sponsor_on_GitHub-24292F?style=for-the-badge&logo=githubsponsors&logoColor=EA4AAA" alt="Sponsor on GitHub"></a>
 
-Spaces with kanban boards open about three times faster, and starry
-Spoiler and Lock cards use almost no CPU. Until the end of January it snows
-on them instead; the switch is in Settings → Appearance.
-
-## Plugins
-
-Community plugins — fonts, colors, canvas patterns, themes and
-card templates — are being designed. See the draft spec in
-[thoughts-plugins](https://github.com/alxxeu/thoughts-plugins); feedback is welcome.
+A star helps too, and so does [telling me what's broken or missing](https://github.com/alxxeu/Thoughts/issues).
 
 ## Privacy
 
-All data is stored locally in the app's own sandboxed container on your
-Mac. There is no account and no server: the developer never receives your
-content. Optional iCloud sync stores your Spaces and cards in *your own*
-iCloud account, end-to-end encrypted. If you turn on agents, an agent you
-connect can read your cards, and what it reads goes to its AI provider;
-protected Spaces and private cards stay hidden from it. Details are in the
-[privacy policy](docs/privacy.html). The source code in this repository
-is published so anyone can verify that for themselves.
+Your cards are stored on your Mac, in the app's own sandboxed container. There is
+no account and no server, so the developer never receives your content. iCloud sync,
+if you turn it on, uses *your own* iCloud account. If you connect an agent, the cards
+it reads go to its AI provider.
 
-## Requirements
+Details are in the [privacy policy](docs/privacy.html), and the source code is here so
+anyone can check.
 
-macOS 14.0 or later.
+## Plugins
+
+Community plugins (fonts, colors, canvas patterns, themes and card templates) are being
+designed. The draft spec is in [thoughts-plugins](https://github.com/alxxeu/thoughts-plugins);
+feedback is welcome.
 
 ## License
 
-The source code is published for transparency and auditing purposes
-only. See [LICENSE](LICENSE) — this is **not** an open-source license;
-all rights are reserved.
+The source code is published for transparency and auditing only. This is **not** an
+open-source license: all rights are reserved. See [LICENSE](LICENSE).
