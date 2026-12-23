@@ -218,9 +218,19 @@ enum MarkdownRenderer {
             let char = NSRange(location: index, length: 1)
             let font = storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont ?? NSFont.systemFont(ofSize: 15)
             // Глиф скрытого символа — пробел (MarkdownBulletGlyphs), его ширину и гасим.
-            let width = " ".size(withAttributes: [.font: font]).width
+            let width = spaceWidth(font)
             storage.addAttributes([.foregroundColor: NSColor.clear, .kern: -width], range: char)
         }
+    }
+
+    private static var spaceWidths: [NSFont: CGFloat] = [:]
+
+    /// Измерение пробела дорогое, а скрытых символов в длинном тексте сотни — считаем раз на шрифт.
+    private static func spaceWidth(_ font: NSFont) -> CGFloat {
+        if let width = spaceWidths[font] { return width }
+        let width = " ".size(withAttributes: [.font: font]).width
+        spaceWidths[font] = width
+        return width
     }
 
     private static let linkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)

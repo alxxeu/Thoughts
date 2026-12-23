@@ -22,6 +22,21 @@ struct MarkdownRendererTests {
         #expect(plain?.alphaComponent == 1)
     }
 
+    /// Скрытый символ не занимает места при любом шрифте строки: ширина пробела не путается между шрифтами.
+    @Test func hiddenMarkersHaveNoWidthInEveryFont() {
+        for size in [13.0, 22.0] {
+            let s = NSMutableAttributedString(string: "# Title\na **bold** b\n`code`")
+            MarkdownRenderer.style(s, typography: CardTypography(font: .systemFont(ofSize: size), color: .white))
+            var hidden = 0
+            for index in 0..<s.length where s.attribute(MarkdownRenderer.hiddenKey, at: index, effectiveRange: nil) != nil {
+                let font = s.attribute(.font, at: index, effectiveRange: nil) as! NSFont
+                #expect(s.attribute(.kern, at: index, effectiveRange: nil) as? CGFloat == -" ".size(withAttributes: [.font: font]).width)
+                hidden += 1
+            }
+            #expect(hidden > 0)
+        }
+    }
+
     @Test func linksAndBareUrls() {
         let s = styled("[docs](https://docs.com) and https://site.com/~me")
         #expect((s.attribute(.link, at: 1, effectiveRange: nil) as? URL)?.absoluteString == "https://docs.com")
