@@ -479,7 +479,11 @@ struct CardView: View {
         // NSTextView не пропускает Escape дальше по цепочке сам.
         .onExitCommand(perform: isInFocusMode ? onRequestExitFocus : nil)
         .onChange(of: isPrivacyLocked) { _, isLocked in
-            if isLocked { isShowingTagPopover = false }
+            guard isLocked else { return }
+            isShowingTagPopover = false
+            // Поле с курсором исчезло под звёздами и само об этом не сообщает: без сброса
+            // карточка считалась бы сфокусированной и держала элементы управления на виду.
+            isTextFocused = false
         }
         .onChange(of: isRevealed) { _, isRevealed in
             viewModel.setRevealed(isRevealed, cardID: card.id)
