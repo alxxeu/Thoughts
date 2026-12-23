@@ -40,6 +40,10 @@ Connect your own AI agent to Thoughts over MCP: Settings → Agents has the
 ready-made command and config. Ask AI, API keys and Apple Intelligence are
 gone — your agent does that job now.
 
+Locks got stronger: protected Spaces and revealed private cards hide when
+your Mac sleeps or its screen locks, repeated wrong passcodes add a pause,
+and changes that could weaken a lock ask for Touch ID or your Mac password.
+
 ## Plugins
 
 Community plugins — fonts, colors, canvas patterns, themes and

@@ -43,11 +43,20 @@ enum ReleaseNotes {
                 "Agents never see protected Spaces or cards with Spoiler or Lock, and the previous version of an edited card waits in the Archive."
             ]),
             .init(title: "Improved", items: [
+                "**Stronger locks** \u{2014} protected Spaces lock and revealed Spoiler and Lock cards hide as soon as your Mac sleeps or its screen locks, unless Auto-Lock is set to \u{2318}L only. Every five wrong passcodes in a row add a pause.",
+                "Thoughts asks for Touch ID or your Mac password before a change that could weaken your locks: replacing locked cards from a backup, turning iCloud sync on or off, restoring or deleting hidden cards in the Archive.",
+                "A link that leads to a file or another app asks before it opens.",
                 "On your desktop, the Space pill is translucent until you point at it.",
                 "The Settings sidebar has a lighter look."
             ]),
             .init(title: "Changed", items: [
-                "**Ask AI is gone**, together with API keys and Apple Intelligence. Your own agent now does this job. API keys saved on this Mac are removed."
+                "**Ask AI is gone**, together with API keys and Apple Intelligence. Your own agent now does this job. API keys saved on this Mac are removed.",
+                "Automatic safety copies, made before an import or the first iCloud sync, are now kept for up to 30 days."
+            ]),
+            .init(title: "Fixed", items: [
+                "The Archive no longer shows the text of cards from locked Spaces.",
+                "Renaming a Space or changing a tag on another Mac no longer removes a lock.",
+                "Damaged or oversized backups and unusual text no longer crash or freeze the app."
             ])
         ]),
         ReleaseNote(version: "1.6", sections: [
