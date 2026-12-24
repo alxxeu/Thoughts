@@ -197,7 +197,7 @@ enum ReleaseNotes {
         ]),
         ReleaseNote(version: "1.3", sections: [
             .init(title: "New", items: [
-                "iCloud sync \u{2014} your Spaces and cards stay in sync across your Macs, end-to-end encrypted. The Space Lock passcode and AI keys sync through iCloud Keychain.",
+                "iCloud sync \u{2014} your Spaces and cards stay in sync across your Macs. The Space Lock passcode and AI keys sync through iCloud Keychain.",
                 "Quick Capture \u{2014} press \u{2303}\u{2325}\u{2318}N in any app to jot down a card without switching to Thoughts. The shortcut can be changed in Settings \u{2192} Shortcuts.",
                 "Backups \u{2014} export all your Spaces and cards to a file, optionally protected with a password, and import them back.",
                 "Export as Markdown \u{2014} a readable copy of your notes for other apps.",
