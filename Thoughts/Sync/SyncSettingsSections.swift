@@ -45,7 +45,7 @@ struct ICloudSyncSection: View {
             Text("iCloud")
         } footer: {
             Text(settings.isAvailableInBuild
-                 ? "Cards, Spaces, tags, locks and formatting sync between your Macs, end-to-end encrypted in your iCloud. The Space Lock passcode and AI keys sync through iCloud Keychain. Appearance stays separate on each Mac."
+                 ? "Cards, Spaces, tags, locks and formatting sync between your Macs through your iCloud account. The Space Lock passcode and AI keys sync through iCloud Keychain. Appearance stays separate on each Mac."
                  : "iCloud sync isn\u{2019}t available in this build of Thoughts.")
         }
     }

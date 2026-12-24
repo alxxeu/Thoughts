@@ -64,7 +64,7 @@ can be changed in Settings.
 
 - **Spoiler and Lock.** Blur a card, or hide it until you confirm it's you.
 - **Space Lock.** Close a whole Space with a passcode and Touch ID.
-- **iCloud sync.** Optional, end-to-end encrypted, between your own Macs.
+- **iCloud sync.** Optional, between your own Macs, through your own iCloud account.
 - **Archive and backups.** Deleted cards wait for 30 days, and full backups can have a password.
 
 Locks hide cards inside Thoughts; they don't encrypt the files on your Mac.

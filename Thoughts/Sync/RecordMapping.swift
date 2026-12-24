@@ -5,9 +5,9 @@ import CloudKit
 /// Spaces (`Workspace`, recordName = "workspace-<slot>" — слоты
 /// фиксированы, поэтому на двух Mac не появятся дубли одного Space).
 ///
-/// Все пользовательские поля — в `encryptedValues`: они шифруются
-/// end-to-end ключами из iCloud Keychain пользователя, ни Apple, ни
-/// разработчик их не видят. Запросы по ним не нужны — CKSyncEngine забирает
+/// Все пользовательские поля — в `encryptedValues`. Своего шифрования у нас
+/// нет, а как хранит данные Apple, мы не гарантируем: не называть это
+/// сквозным шифрованием (правило в CLAUDE.md). Запросы по ним не нужны — CKSyncEngine забирает
 /// изменения целиком.
 enum RecordMapping {
     static let containerIdentifier = "iCloud.com.alxeu.Thoughts"
