@@ -109,12 +109,6 @@ it reads go to its AI provider.
 Details are in the [privacy policy](docs/privacy.html), and the source code is here so
 anyone can check.
 
-## Plugins
-
-Community plugins (fonts, colors, canvas patterns, themes and card templates) are being
-designed. The draft spec is in [thoughts-plugins](https://github.com/alxxeu/thoughts-plugins);
-feedback is welcome.
-
 ## License
 
 The source code is published for transparency and auditing only. This is **not** an
